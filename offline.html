@@ -1,0 +1,2753 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f4ef">
+  <meta name="description" content="這件能烘嗎？— 衣服洗標符號極速翻譯與防烘壞提醒圖卡生成器。零相機辨識、100% 本機離線使用。Can I Dry It? Instant laundry care tag translator and 1080px reminder card generator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="這件能烘嗎？ · Can I Dry It?">
+  <meta property="og:description" content="照衣服領標點選 2～4 個洗標符號，立刻得到白話紅綠燈判決並匯出 1080px 防烘壞提醒圖卡 PNG。">
+  <title>這件能烘嗎？</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f6f4ef;
+  --surface: #fffefb;
+  --surface-muted: #f0ede5;
+  --ink: #252c27;
+  --ink-soft: #59625b;
+  --line: #dedad0;
+  --line-strong: #c8c3b6;
+  --accent: #2d5745;
+  --accent-ink: #ffffff;
+
+  --danger-ink: #8f2d28;
+  --danger-bg: #f9ecea;
+  --danger-border: #dfb7b2;
+  --danger-accent: #a63a35;
+
+  --caution-ink: #7a4e0c;
+  --caution-bg: #fbf4e4;
+  --caution-border: #e2cba0;
+  --caution-accent: #9c6615;
+
+  --safe-ink: #234f38;
+  --safe-bg: #ebf3ee;
+  --safe-border: #b6d0c0;
+  --safe-accent: #2d6247;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --top-gap: 24px;
+  font: 100%/1.5 system-ui, -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(18px, 4svh, 38px);
+  }
+}
+
+@media (max-height: 500px) {
+  :root {
+    --top-gap: 14px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+body {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.shell {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  display: grid;
+  gap: 16px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: clamp(1.2rem, 2.8vw, 1.5rem);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.author-plain {
+  color: var(--ink-soft);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+button:hover, select:hover, #offline:hover {
+  border-color: var(--line-strong);
+}
+
+button:active {
+  filter: brightness(0.95);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: 6.2rem;
+  padding: 0 10px;
+  font-size: 0.92rem;
+}
+
+#help {
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 0;
+}
+
+/* Main layout */
+.layout {
+  display: grid;
+  gap: 18px;
+}
+
+/* Verdict traffic-light banner */
+.verdict-panel {
+  position: static;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-inline-start: 6px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 4px 16px rgba(37, 44, 39, 0.05);
+}
+
+.verdict-panel[data-level="danger"] {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  border-inline-start-color: var(--danger-accent);
+  color: var(--danger-ink);
+}
+
+.verdict-panel[data-level="caution"] {
+  background: var(--caution-bg);
+  border-color: var(--caution-border);
+  border-inline-start-color: var(--caution-accent);
+  color: var(--caution-ink);
+}
+
+.verdict-panel[data-level="safe"] {
+  background: var(--safe-bg);
+  border-color: var(--safe-border);
+  border-inline-start-color: var(--safe-accent);
+  color: var(--safe-ink);
+}
+
+.verdict-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.verdict-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.verdict-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.verdict-copy {
+  min-width: 0;
+}
+
+.verdict-copy h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 4.2vw, 1.85rem);
+  line-height: 1.22;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.verdict-copy p {
+  margin: 4px 0 0;
+  font-size: 0.94rem;
+  color: var(--ink);
+  opacity: 0.88;
+  overflow-wrap: anywhere;
+}
+
+.verdict-tips {
+  margin: 0;
+  padding-inline-start: 20px;
+  color: var(--ink);
+  font-size: 0.93rem;
+  display: grid;
+  gap: 4px;
+}
+
+.verdict-tips[hidden] {
+  display: none;
+}
+
+.selected-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(37, 44, 39, 0.1);
+}
+
+.selected-bar[hidden] {
+  display: none;
+}
+
+.selected-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  order: 1;
+}
+
+#reset {
+  order: 2;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 0 100%;
+  min-width: 0;
+  order: 3;
+}
+
+@media (min-width: 720px) {
+  .chips {
+    flex: 1 1 auto;
+    order: 2;
+  }
+  #reset {
+    order: 3;
+  }
+}
+
+.chip {
+  min-height: 34px;
+  min-width: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  border: 1px solid rgba(37, 44, 39, 0.16);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chip-x {
+  opacity: 0.65;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.btn-subtle {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: var(--surface-muted);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.btn-subtle[hidden] {
+  display: none;
+}
+
+/* Two-column workspace on desktop, single clean stream on mobile */
+.workspace {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.88fr);
+    gap: 24px;
+  }
+
+  .card-column {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* Symbol Picker Groups */
+.picker-column {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sym-group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.sym-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.sym-group-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sym-group-head span {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.sym-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sym-grid[data-cols="4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 390px) {
+  .sym-grid[data-cols="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 600px) {
+  .sym-grid[data-cols="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sym-grid[data-cols="6"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 740px) {
+  .sym-grid[data-cols="6"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.sym-btn {
+  min-width: 0;
+  min-height: 82px;
+  padding: 8px 6px 9px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  position: relative;
+}
+
+.sym-btn:hover {
+  background: var(--surface-muted);
+  border-color: var(--line-strong);
+}
+
+.sym-btn[aria-pressed="true"] {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent) inset;
+  color: var(--accent);
+}
+
+.sym-btn[data-danger="true"][aria-pressed="true"] {
+  background: var(--danger-bg);
+  border-color: var(--danger-accent);
+  box-shadow: 0 0 0 1.5px var(--danger-accent) inset;
+  color: var(--danger-ink);
+}
+
+.sym-svg {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.sym-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.sym-btn[aria-pressed="true"] .sym-label {
+  color: inherit;
+}
+
+/* Reminder Card Column */
+.panel-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 750;
+}
+
+.muted {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.form-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.field input[type="text"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: 0.96rem;
+  font-weight: 400;
+}
+
+.field input[type="text"]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  background: var(--surface);
+}
+
+.photo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-file {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn-file:hover {
+  background: var(--surface-muted);
+}
+
+.inline-error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--danger-ink);
+}
+
+.card-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.ui-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.btn-primary, .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.btn-primary:hover {
+  filter: brightness(0.95);
+  border-color: var(--accent);
+}
+
+.btn-secondary {
+  background: var(--surface-muted);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.btn-secondary[hidden] {
+  display: none;
+}
+
+.preview-frame {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  display: grid;
+  justify-items: center;
+}
+
+#cardCanvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+}
+
+/* Toast (never shifts layout) */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 40;
+  background: #252c27;
+  color: #f6f4ef;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 32rem);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+.toast-undo {
+  min-width: 0;
+  min-height: 30px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f6f4ef;
+  color: #252c27;
+  border: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.toast-undo[hidden] {
+  display: none;
+}
+
+/* Help dialog */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop {
+  background: rgba(37, 44, 39, 0.34);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+#close {
+  font-size: 1.35rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.help-block {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.help-block h3 {
+  margin: 0 0 6px;
+  font-size: 0.98rem;
+}
+
+.help-block p {
+  margin: 4px 0;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.help-list {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  font-size: 0.9rem;
+  display: grid;
+  gap: 4px;
+}
+
+.help-note {
+  color: var(--ink-soft) !important;
+  font-size: 0.85rem !important;
+}
+
+h3 {
+  margin: 12px 0 4px;
+  font-size: 0.96rem;
+}
+
+p {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update {
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+
+#update:disabled {
+  opacity: 0.6;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.88rem;
+}
+
+#offline {
+  display: block;
+  margin-top: 10px;
+  padding: 10px 14px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-muted);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+.current-version {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-muted);
+  color: var(--ink);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  min-width: 48px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 6px;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 12px;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 6px;
+}
+
+footer a, summary {
+  color: var(--accent);
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+}
+
+/* Keep sticky verdict panel gentle on small phones so the picker stays easy to reach */
+@media (max-width: 640px) {
+  .verdict-panel {
+    position: static;
+    padding: 14px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle" data-text="appName">這件能烘嗎？</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version">v001 · Beta</small>
+          <small class="author-plain">by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="語言"></select>
+        <button id="help" type="button" aria-label="使用說明" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="verdict-panel" id="verdictPanel" data-level="empty" aria-live="polite">
+        <div class="verdict-head">
+          <div class="verdict-icon" id="verdictIcon" aria-hidden="true"></div>
+          <div class="verdict-copy">
+            <h1 id="verdictTitle" data-text="verdictEmptyTitle">照衣服領標，點選 2～4 個符號</h1>
+            <p id="verdictSub" data-text="verdictEmptySub">先點「烘乾」與「水洗」，馬上知道能不能丟烘衣機。</p>
+          </div>
+        </div>
+        <ul class="verdict-tips" id="verdictTips" hidden></ul>
+        <div class="selected-bar" id="selectedBar" hidden>
+          <span class="selected-label" data-text="selectedLabel">已選洗標</span>
+          <div class="chips" id="selectedChips"></div>
+          <button id="reset" type="button" class="btn-subtle" data-text="clear">清除重選</button>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <section class="picker-column" id="symbolGroups" aria-label="洗標符號分類"></section>
+
+        <section class="card-column" aria-labelledby="cardSectionTitle">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 id="cardSectionTitle" data-text="cardSectionTitle">防烘壞提醒圖卡</h2>
+              <p class="muted" data-text="cardSectionSub">產生 1080px 乾淨圖卡，直接丟進家庭 LINE 群組提醒家人。全程本機製作、零上傳。</p>
+            </div>
+
+            <div class="form-grid">
+              <label class="field" for="nicknameInput">
+                <span data-text="nicknameLabel">衣服暱稱（選填）</span>
+                <input id="nicknameInput" type="text" maxlength="40" autocomplete="off" placeholder="例：藍色羊毛衣、寶寶圍兜">
+              </label>
+
+              <label class="field" for="noteInput">
+                <span data-text="noteLabel">給家人的補充叮嚀（選填）</span>
+                <input id="noteInput" type="text" maxlength="80" autocomplete="off" placeholder="例：拜託不要跟毛巾一起烘！">
+              </label>
+
+              <div class="field">
+                <span data-text="photoLabel">附加衣物縮圖（選填，僅本機裁切）</span>
+                <div class="photo-controls">
+                  <label class="btn-file" for="photoInput">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span data-text="photoPickBtn">選擇照片縮圖</span>
+                  </label>
+                  <input id="photoInput" type="file" accept="image/*" hidden>
+                  <button id="removePhoto" type="button" class="btn-subtle" data-text="photoRemoveBtn" hidden>移除照片</button>
+                </div>
+                <p id="photoError" class="inline-error" role="alert" hidden></p>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button id="downloadPng" type="button" class="btn-primary">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span data-text="downloadPngBtn">下載提醒圖卡 PNG</span>
+              </button>
+              <button id="shareCard" type="button" class="btn-secondary" hidden>
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4l4 4M5 14v4a2 2 0 002 2h10a2 2 0 002-2v-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span data-text="shareCardBtn">分享圖卡</span>
+              </button>
+              <button id="copyText" type="button" class="btn-secondary">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V6a2 2 0 012-2h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span data-text="copyTextBtn">複製提醒文字</span>
+              </button>
+            </div>
+
+            <div class="preview-frame">
+              <canvas id="cardCanvas" width="1080" height="1080" aria-label="防烘壞提醒圖卡預覽"></canvas>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="undoClear" type="button" class="toast-undo" data-text="undo" hidden>復原</button>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">使用說明</h2>
+      <button id="close" aria-label="關閉">×</button>
+    </form>
+
+    <section class="help-block">
+      <h3 data-text="helpIntroTitle">5 秒讀懂洗標口訣</h3>
+      <p data-text="helpIntroBody"></p>
+      <ul class="help-list">
+        <li data-text="helpRule1"></li>
+        <li data-text="helpRule2"></li>
+        <li data-text="helpRule3"></li>
+        <li data-text="helpRule4"></li>
+      </ul>
+    </section>
+
+    <section class="help-block">
+      <h3 data-text="helpPrivacyTitle">隱私與離線承諾</h3>
+      <p data-text="helpPrivacyBody"></p>
+      <p class="help-note" data-text="helpDisclaimer"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+        <span class="offline-dir">更多小工具（公開清單） (peterkuo.github.io/webApps)</span>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Bilingual (zh-TW primary + en) dictionary for Can I Dry It? (v001 Beta).
+const messages = {
+  'zh-TW': {
+    name: '繁體中文',
+    appName: '這件能烘嗎？',
+    language: '語言',
+    auto: '自動偵測',
+    help: '使用說明',
+    close: '關閉',
+    versionSuffix: 'Beta',
+    installApple: '在 Safari 點「分享」→「加入主畫面」→「加入」。',
+    installAndroid: '在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。',
+    download: '下載離線版 HTML',
+    browserUpdates: '連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。',
+    updates: '主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。',
+    downloadHelp: '另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。',
+    fixedVersion: '離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。',
+    author: 'TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。',
+    clear: '清除重選',
+    undo: '復原',
+    checkUpdate: '檢查更新並安裝',
+    checking: '檢查中…',
+    latest: '已是最新版。',
+    updated: '新版已下載，下次開啟時生效。',
+    updateFailed: '更新失敗，請確認連線後再試。',
+    pastTitle: '歷史版本',
+    pastCurrent: '目前版本',
+    pastHint: '開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。',
+    openPast: '開啟',
+    savePast: '下載',
+    pastAll: '顯示全部版本',
+    pastLoading: '載入中…',
+    pastEmpty: '目前沒有可用的舊版。',
+    pastUnavailable: '無法載入。請確認網路連線後重新展開歷史版本。',
+    allTools: '更多小工具（公開清單）',
+
+    // Core UI
+    verdictEmptyTitle: '照衣服領標，點選 2～4 個符號',
+    verdictEmptySub: '先點「烘乾」與「水洗」，馬上知道能不能丟烘衣機。',
+    verdictNoDryTitle: '絕對禁止烘乾',
+    verdictNoDrySub: '丟進烘衣機容易縮水、變形或起毛球，請自然晾乾。',
+    verdictNoDryNoWashSub: '這件既不能水洗也不能烘乾，建議送專業乾洗。',
+    verdictNoWashTitle: '不可水洗・請勿烘乾',
+    verdictNoWashSub: '不可丟洗衣機或烘衣機，請先核對是否須乾洗。',
+    verdictDrycleanOnlySub: '只能交給專業乾洗，切勿自行水洗或烘乾。',
+    verdictConflictTitle: '標示疑似衝突・請先別烘',
+    verdictConflictSub: '同時選到「不可水洗」與「可烘乾」，請以最嚴格條件為準並再看一次領標。',
+    verdictLowDryTitle: '僅限低溫烘乾',
+    verdictLowDrySub: '烘衣機請選低溫／精緻行程（≤ 60°C），切勿高溫強烘。',
+    verdictLowDryCarefulSub: '衣料偏嬌嫩，建議翻面裝洗衣袋並縮短低溫烘乾時間，八成乾即取出晾乾最保險。',
+    verdictDryCheckTitle: '可烘乾，但建議保守處理',
+    verdictDryCheckSub: '烘標允許滾筒烘乾，但水洗標要求極柔或手洗；建議裝袋並先試低溫。',
+    verdictNormalDryTitle: '可一般烘乾',
+    verdictAnyDryTitle: '可安心滾筒烘乾',
+    verdictSafeDrySub: '符合標示條件下可進烘衣機，翻面並避免過度烘烤更耐穿。',
+    verdictLikelyNoDryTitle: '建議勿烘乾（先看烘標）',
+    verdictLikelyNoDrySub: '這件須手洗、極柔洗或平放晾乾，通常是易縮水材質，未見烘標前別直接烘。',
+    verdictUnknownTitle: '尚未確認烘乾標示',
+    verdictUnknownSub: '請再對照領標補點「烘乾」那一類；不確定時先別高溫烘乾。',
+
+    selectedLabel: '已選洗標',
+    clearDone: '已清除所有選取',
+    removeChipPrefix: '移除',
+
+    // Categories
+    catTitles: {
+      dry: '烘乾（最重要）',
+      wash: '水洗與水溫',
+      hang: '晾乾方式',
+      bleach: '漂白',
+      finish: '熨燙與乾洗'
+    },
+    catHints: {
+      dry: '方框裡有圓形（單選）',
+      wash: '水盆圖案（單選）',
+      hang: '自然晾乾單選；「不可扭乾」可複選',
+      bleach: '三角形圖案（單選）',
+      finish: '熨燙與乾洗可各選 1 個'
+    },
+
+    // Symbols: short label for button + full name for screen readers
+    symbols: {
+      'dry-no': { short: '不可烘乾', full: '禁止滾筒烘乾' },
+      'dry-low': { short: '低溫 60°C', full: '可低溫滾筒烘乾（最高 60°C）' },
+      'dry-normal': { short: '一般 80°C', full: '可一般溫度滾筒烘乾（最高 80°C）' },
+      'dry-any': { short: '可滾筒烘', full: '可滾筒烘乾（無溫限）' },
+
+      'wash-30-extra': { short: '30° 極柔', full: '最高 30°C 極輕柔洗（裝袋）' },
+      'wash-30-delicate': { short: '30° 弱速', full: '最高 30°C 輕柔／弱速洗' },
+      'wash-30': { short: '30° 水洗', full: '最高 30°C 一般水洗' },
+      'wash-40-delicate': { short: '40° 弱速', full: '最高 40°C 弱速水洗' },
+      'wash-40': { short: '40° 水洗', full: '最高 40°C 一般水洗' },
+      'wash-60': { short: '60° 水洗', full: '最高 60°C 水洗' },
+      'wash-hand': { short: '限手洗', full: '僅限手洗（水溫 ≤ 40°C）' },
+      'wash-no': { short: '不可水洗', full: '不可水洗' },
+
+      'hang-line': { short: '吊掛晾乾', full: '吊掛晾乾' },
+      'hang-shade': { short: '吊掛陰乾', full: '陰涼處吊掛晾乾' },
+      'hang-drip': { short: '滴乾', full: '濕滴乾（勿甩乾）' },
+      'hang-flat': { short: '平放晾乾', full: '平放晾乾' },
+      'hang-flat-shade': { short: '平放陰乾', full: '陰涼處平放晾乾' },
+      'hang-no-wring': { short: '不可扭乾', full: '不可用力扭轉脫水' },
+
+      'bleach-any': { short: '可漂白', full: '可用含氯或氧系漂白劑' },
+      'bleach-non-chlorine': { short: '氧系漂白', full: '僅限氧系／非氯漂白劑' },
+      'bleach-no': { short: '不可漂白', full: '不可使用任何漂白劑' },
+
+      'iron-no': { short: '不可熨燙', full: '不可熨燙' },
+      'iron-low': { short: '低溫 110°', full: '低溫熨燙（≤ 110°C）' },
+      'iron-mid': { short: '中溫 150°', full: '中溫熨燙（≤ 150°C）' },
+      'iron-high': { short: '高溫 200°', full: '高溫熨燙（≤ 200°C）' },
+      'dryclean-p': { short: '可乾洗 P', full: '可交專業乾洗（P 溶劑）' },
+      'dryclean-no': { short: '不可乾洗', full: '不可乾洗' }
+    },
+
+    // Plain-language action tips
+    tipDryNo: '絕對禁止烘乾：請改用自然晾乾，避免縮水變形。',
+    tipDryLow: '僅可低溫烘乾（≤ 60°C）：選低溫／精緻行程，建議翻面。',
+    tipDryNormal: '可一般溫度滾筒烘乾（≤ 80°C），完成後立即取出減少皺褶。',
+    tipDryAny: '可滾筒烘乾，建議仍將衣物翻面並避免過度高溫久烘。',
+    tipDryMissing: '未選烘乾符號：丟烘衣機前，請務必再看一次領標的方框圓形圖案。',
+    tipWashNo: '不可水洗：請勿丟進洗衣機，避免毀損版型或材質。',
+    tipWashHand: '建議手洗（水溫 ≤ 40°C，輕壓即可勿大力搓揉）；若用洗衣機請裝細網洗衣袋選最柔行程。',
+    tipWash30Extra: '水溫最高 30°C，強烈建議翻面裝入洗衣袋並選最輕柔行程。',
+    tipWash30Delicate: '水溫最高 30°C，建議翻面裝洗衣袋、選柔洗／弱速模式。',
+    tipWash30: '水溫最高 30°C（常溫水），一般洗程即可。',
+    tipWash40Delicate: '水溫最高 40°C，建議裝洗衣袋、選弱速洗程。',
+    tipWash40: '水溫最高 40°C，一般洗程即可。',
+    tipWash60: '耐高溫洗滌（最高 60°C），深淺色仍建議分開。',
+    tipHangFlatShade: '陰涼處「平放晾乾」，勿吊掛以免拉長變形。',
+    tipHangFlat: '請「平放晾乾」，避免濕衣重量拉垮肩線或袖口。',
+    tipHangDrip: '請「滴乾」：脫水過強易變形，洗後直接懸掛滴水。',
+    tipHangShade: '請掛於「陰涼處」風乾，避免陽光直射褪色。',
+    tipHangLine: '一般吊掛晾乾即可。',
+    tipNoWring: '不可用力扭乾：請用毛巾輕壓吸水或極短低速脫水。',
+    tipBleachNo: '不可使用漂白劑（含氯與氧系漂白都請避開）。',
+    tipBleachOxygen: '僅可用氧系／彩漂（非氯漂白劑），禁止含氯漂白水。',
+    tipBleachAny: '可使用一般漂白劑，請依包裝比例稀釋。',
+    tipIronNo: '不可熨燙，高溫會傷料或留下亮痕。',
+    tipIronLow: '僅可低溫熨燙（≤ 110°C），建議墊一層布並關閉蒸氣。',
+    tipIronMid: '可中溫熨燙（≤ 150°C），深色或針織建議墊布。',
+    tipIronHigh: '可高溫熨燙（≤ 200°C）。',
+    tipDrycleanP: '可交專業乾洗店處理（告知店員 P 標示）。',
+    tipDrycleanNo: '不可乾洗。',
+
+    // Reminder card generator
+    cardSectionTitle: '防烘壞提醒圖卡',
+    cardSectionSub: '產生 1080px 乾淨圖卡，直接丟進家庭 LINE 群組提醒家人。全程本機製作、零上傳。',
+    nicknameLabel: '衣服暱稱（選填）',
+    nicknamePlaceholder: '例：藍色羊毛衣、寶寶圍兜',
+    noteLabel: '給家人的補充叮嚀（選填）',
+    notePlaceholder: '例：拜託不要跟毛巾一起烘！',
+    photoLabel: '附加衣物縮圖（選填，僅本機裁切）',
+    photoPickBtn: '選擇照片縮圖',
+    photoRemoveBtn: '移除照片',
+    photoFailed: '無法讀取這張圖片，請換一張常見格式（JPG/PNG/WebP）。',
+    downloadPngBtn: '下載提醒圖卡 PNG',
+    shareCardBtn: '分享圖卡',
+    copyTextBtn: '複製提醒文字',
+    copiedToast: '已複製提醒文字，可直接貼進 LINE',
+    copyFailedToast: '無法自動複製，請手動選取文字',
+    pngSavedToast: '已產生 1080px 提醒圖卡',
+    cardKicker: '洗衣提醒卡 · 丟洗衣機前先看',
+    cardDefaultItem: '這件衣服的洗護提醒',
+    cardSymbolsLabel: '領標符號',
+    cardTipsLabel: '白話重點',
+    copyHeader: '【洗衣防烘壞提醒】',
+    copyItemPrefix: '衣物：',
+    copyVerdictPrefix: '結論：',
+    copyNotePrefix: '叮嚀：',
+    copyFooter: '（由「這件能烘嗎？」本機產生）',
+
+    // Help content
+    helpIntroTitle: '5 秒讀懂洗標口訣',
+    helpIntroBody: '不用相機、不用猜，直接照衣服內側領標的形狀對號入座：',
+    helpRule1: '方框裡有圓形 = 烘乾（有叉絕對禁烘；一點低溫、兩點一般）',
+    helpRule2: '水盆 = 水洗與水溫（底線越多越需要柔洗與裝洗衣袋）',
+    helpRule3: '方框線條 = 自然晾乾（橫線平放、左上斜線陰乾）',
+    helpRule4: '三角形 = 漂白；熨斗／圓圈 = 熨燙與乾洗',
+    helpPrivacyTitle: '隱私與離線承諾',
+    helpPrivacyBody: '所有洗標紀錄、衣服暱稱與附加縮圖只保存在你的裝置本機，絕不使用相機辨識、絕不上傳任何照片或文字。斷網與離線 HTML 單檔皆可完整使用與匯出 1080px 圖卡。',
+    helpDisclaimer: '提醒：不同布料與舊衣彈性各異，若領標已褪色或材質昂貴（如喀什米爾、絲質、機能防水膜），建議先採最保守的冷水柔洗與自然陰乾。'
+  },
+  en: {
+    name: 'English',
+    appName: 'Can I Dry It?',
+    language: 'Language',
+    auto: 'Automatic',
+    help: 'Help',
+    close: 'Close',
+    versionSuffix: 'Beta',
+    installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+    installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+    download: 'Download offline HTML',
+    browserUpdates: 'Your browser checks for updates when you open this page.',
+    updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+    downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+    fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+    author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+    clear: 'Clear',
+    undo: 'Undo',
+    checkUpdate: 'Check for updates and install',
+    checking: 'Checking…',
+    latest: 'Already up to date.',
+    updated: 'Update saved. It will apply next time you open the app.',
+    updateFailed: 'Update failed. Try again when online.',
+    pastTitle: 'Version history',
+    pastCurrent: 'Current version',
+    pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+    openPast: 'Open',
+    savePast: 'Download',
+    pastAll: 'Show all versions',
+    pastLoading: 'Loading…',
+    pastEmpty: 'No earlier versions available.',
+    pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+    allTools: 'More tools (directory)',
+
+    verdictEmptyTitle: 'Tap 2–4 care symbols from the tag',
+    verdictEmptySub: 'Start with Tumble Dry and Wash to get an instant plain-language verdict.',
+    verdictNoDryTitle: 'Do Not Tumble Dry',
+    verdictNoDrySub: 'Machine drying risks shrinking, warping, or pilling. Air dry instead.',
+    verdictNoDryNoWashSub: 'Neither washable nor dryer-safe. Consider professional dry cleaning.',
+    verdictNoWashTitle: 'Do Not Wash · Skip the Dryer',
+    verdictNoWashSub: 'Keep out of the washer and dryer. Check if dry clean only.',
+    verdictDrycleanOnlySub: 'Dry clean only — never machine wash or tumble dry at home.',
+    verdictConflictTitle: 'Conflicting Tags · Do Not Dry Yet',
+    verdictConflictSub: 'Both “Do not wash” and “Tumble dry” are selected. Follow the strictest care rule and recheck the label.',
+    verdictLowDryTitle: 'Low Heat Dry Only',
+    verdictLowDrySub: 'Use the low / delicate dryer setting (≤ 60°C). Avoid high heat.',
+    verdictLowDryCarefulSub: 'Delicate fabric: wash inside out in a mesh bag and remove from low-heat drying while slightly damp.',
+    verdictDryCheckTitle: 'Dryer Allowed, Use Caution',
+    verdictDryCheckSub: 'The drying tag permits tumble drying, but the wash tag is extra-gentle or hand wash. Test low heat first.',
+    verdictNormalDryTitle: 'Tumble Dry Safe (Normal)',
+    verdictAnyDryTitle: 'Tumble Dry Safe',
+    verdictSafeDrySub: 'Safe for the dryer under normal care. Turn inside out and avoid over-drying.',
+    verdictLikelyNoDryTitle: 'Best Not to Tumble Dry',
+    verdictLikelyNoDrySub: 'Hand wash, extra-gentle, or flat-dry items often shrink. Confirm the drying symbol first.',
+    verdictUnknownTitle: 'Drying Symbol Not Selected',
+    verdictUnknownSub: 'Check the square-with-circle icon on the tag before using high heat.',
+
+    selectedLabel: 'Selected tags',
+    clearDone: 'Cleared all symbols',
+    removeChipPrefix: 'Remove',
+
+    catTitles: {
+      dry: 'Tumble Dry (Check First)',
+      wash: 'Wash & Temperature',
+      hang: 'Natural Drying',
+      bleach: 'Bleaching',
+      finish: 'Iron & Dry Clean'
+    },
+    catHints: {
+      dry: 'Square with a circle (single choice)',
+      wash: 'Washtub icons (single choice)',
+      hang: 'Pick 1 drying style; “No wring” toggles separately',
+      bleach: 'Triangle icons (single choice)',
+      finish: 'Pick up to 1 iron and 1 dry-clean tag'
+    },
+
+    symbols: {
+      'dry-no': { short: 'No tumble', full: 'Do not tumble dry' },
+      'dry-low': { short: 'Low 60°C', full: 'Tumble dry low (max 60°C)' },
+      'dry-normal': { short: 'Normal 80°C', full: 'Tumble dry normal (max 80°C)' },
+      'dry-any': { short: 'Tumble OK', full: 'Tumble dry allowed (no temp dot)' },
+
+      'wash-30-extra': { short: '30° X-gentle', full: '30°C extra gentle wash (bag)' },
+      'wash-30-delicate': { short: '30° Gentle', full: '30°C gentle wash' },
+      'wash-30': { short: '30° Wash', full: '30°C normal wash' },
+      'wash-40-delicate': { short: '40° Gentle', full: '40°C gentle wash' },
+      'wash-40': { short: '40° Wash', full: '40°C normal wash' },
+      'wash-60': { short: '60° Wash', full: '60°C wash' },
+      'wash-hand': { short: 'Hand wash', full: 'Hand wash only (≤ 40°C)' },
+      'wash-no': { short: 'No wash', full: 'Do not wash' },
+
+      'hang-line': { short: 'Line dry', full: 'Hang / line dry' },
+      'hang-shade': { short: 'Shade dry', full: 'Line dry in the shade' },
+      'hang-drip': { short: 'Drip dry', full: 'Drip dry without heavy spinning' },
+      'hang-flat': { short: 'Dry flat', full: 'Dry flat on a towel or rack' },
+      'hang-flat-shade': { short: 'Flat shade', full: 'Dry flat in the shade' },
+      'hang-no-wring': { short: 'No wring', full: 'Do not wring or twist' },
+
+      'bleach-any': { short: 'Bleach OK', full: 'Any bleach allowed' },
+      'bleach-non-chlorine': { short: 'No chlorine', full: 'Non-chlorine / oxygen bleach only' },
+      'bleach-no': { short: 'No bleach', full: 'Do not bleach' },
+
+      'iron-no': { short: 'No iron', full: 'Do not iron' },
+      'iron-low': { short: 'Low 110°', full: 'Iron low (≤ 110°C)' },
+      'iron-mid': { short: 'Mid 150°', full: 'Iron medium (≤ 150°C)' },
+      'iron-high': { short: 'High 200°', full: 'Iron high (≤ 200°C)' },
+      'dryclean-p': { short: 'Dry clean P', full: 'Professional dry clean (P)' },
+      'dryclean-no': { short: 'No dry clean', full: 'Do not dry clean' }
+    },
+
+    tipDryNo: 'Do not tumble dry — air dry to avoid shrinking or warping.',
+    tipDryLow: 'Tumble dry on low heat only (≤ 60°C). Turn inside out first.',
+    tipDryNormal: 'Normal tumble dry (≤ 80°C) is okay; remove promptly to reduce wrinkles.',
+    tipDryAny: 'Tumble drying is permitted; turn inside out and avoid over-drying.',
+    tipDryMissing: 'Drying tag not selected yet — double-check the square-with-circle symbol before drying.',
+    tipWashNo: 'Do not wash in water or put in a washing machine.',
+    tipWashHand: 'Hand wash gently (≤ 40°C). If using a machine, place in a mesh bag on the gentlest cycle.',
+    tipWash30Extra: 'Max 30°C. Strongly recommended to wash inside out in a mesh bag on extra-gentle.',
+    tipWash30Delicate: 'Max 30°C. Use a mesh bag and the gentle / delicate cycle.',
+    tipWash30: 'Max 30°C (cold/cool water), normal cycle.',
+    tipWash40Delicate: 'Max 40°C. Use a mesh bag and gentle cycle.',
+    tipWash40: 'Max 40°C, normal wash cycle.',
+    tipWash60: 'Washable up to 60°C; still separate light and dark colors.',
+    tipHangFlatShade: 'Dry flat in the shade so gravity doesn’t stretch the garment.',
+    tipHangFlat: 'Dry flat on a rack or towel to hold the original shape.',
+    tipHangDrip: 'Drip dry — avoid heavy spin cycles.',
+    tipHangShade: 'Hang dry in the shade to prevent fading.',
+    tipHangLine: 'Standard line / hanger drying is fine.',
+    tipNoWring: 'Do not wring — press gently in a towel or use a very brief low spin.',
+    tipBleachNo: 'Do not use chlorine or oxygen bleach.',
+    tipBleachOxygen: 'Use non-chlorine (oxygen) bleach only.',
+    tipBleachAny: 'Bleach is allowed when properly diluted.',
+    tipIronNo: 'Do not iron — heat may melt or leave shiny marks.',
+    tipIronLow: 'Iron low (≤ 110°C), ideally with a pressing cloth and no steam.',
+    tipIronMid: 'Iron medium (≤ 150°C); use a cloth on dark fabrics or knits.',
+    tipIronHigh: 'Iron high (≤ 200°C).',
+    tipDrycleanP: 'Professional dry cleaning allowed (solvent P).',
+    tipDrycleanNo: 'Do not dry clean.',
+
+    cardSectionTitle: 'Laundry Reminder Card',
+    cardSectionSub: 'Export a crisp 1080px PNG to drop into your family chat. Built 100% locally with zero uploads.',
+    nicknameLabel: 'Item nickname (optional)',
+    nicknamePlaceholder: 'e.g. Blue wool sweater, baby bibs',
+    noteLabel: 'Extra note for family (optional)',
+    notePlaceholder: 'e.g. Please don’t dry this with towels!',
+    photoLabel: 'Thumbnail photo (optional, local only)',
+    photoPickBtn: 'Choose photo',
+    photoRemoveBtn: 'Remove photo',
+    photoFailed: 'Could not read that image. Please try JPG, PNG, or WebP.',
+    downloadPngBtn: 'Download PNG Card',
+    shareCardBtn: 'Share Card',
+    copyTextBtn: 'Copy Reminder Text',
+    copiedToast: 'Reminder copied — ready to paste into chat',
+    copyFailedToast: 'Copy unavailable — please select text manually',
+    pngSavedToast: '1080px reminder card generated',
+    cardKicker: 'LAUNDRY REMINDER · CHECK BEFORE DRYING',
+    cardDefaultItem: 'Laundry Care Reminder',
+    cardSymbolsLabel: 'TAG SYMBOLS',
+    cardTipsLabel: 'QUICK GUIDE',
+    copyHeader: '[Laundry Reminder]',
+    copyItemPrefix: 'Item: ',
+    copyVerdictPrefix: 'Verdict: ',
+    copyNotePrefix: 'Note: ',
+    copyFooter: '(Made locally with Can I Dry It?)',
+
+    helpIntroTitle: 'Read Care Tags in 5 Seconds',
+    helpIntroBody: 'No camera scanning needed — just match the shapes printed on the garment tag:',
+    helpRule1: 'Square with circle = Tumble dry (X means never; 1 dot low, 2 dots normal)',
+    helpRule2: 'Tub = Wash & temp (more lines underneath = gentler cycle & mesh bag)',
+    helpRule3: 'Square with lines = Natural dry (horizontal line = flat, corner slash = shade)',
+    helpRule4: 'Triangle = Bleach; Iron / Circle = Ironing & dry cleaning',
+    helpPrivacyTitle: 'Privacy & Offline Use',
+    helpPrivacyBody: 'Everything stays on your device. No camera recognition, no account, and zero uploads of photos or notes. Both the live site and the single-file offline HTML can export 1080px PNG cards.',
+    helpDisclaimer: 'Note: Aged fabrics behave differently. When a tag is faded or the garment is delicate (cashmere, silk, waterproof shell), default to cold gentle wash and air drying.'
+  }
+};
+
+function matchLanguage(raw) {
+  if (!raw) return null;
+  const tag = String(raw).trim().toLowerCase().replaceAll('_', '-');
+  if (tag === 'en' || tag.startsWith('en-')) return 'en';
+  if (tag === 'zh-tw' || tag === 'zh-hk' || tag === 'zh-mo' || tag.startsWith('zh-hant') || tag === 'zh') return 'zh-TW';
+  return null;
+}
+
+function detectLanguage(languages, fallback) {
+  const first = Array.isArray(languages) && languages.length ? languages[0] : fallback;
+  return matchLanguage(first) || 'zh-TW';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { messages, matchLanguage, detectLanguage };
+}
+</script>
+<script>
+'use strict';
+
+// ISO 3758 / Taiwan CNS 8148 care symbol catalog, unified SVG generator,
+// Canvas 2D vector renderer (for crisp 1080px reminder cards), and verdict engine.
+
+const WASH_CATEGORIES = [
+  { id: 'dry', mode: 'single' },
+  { id: 'wash', mode: 'single' },
+  { id: 'hang', mode: 'hang' },
+  { id: 'bleach', mode: 'single' },
+  { id: 'finish', mode: 'finish' }
+];
+
+const WASH_SYMBOLS = [
+  // 1. Tumble drying (most critical, shown first)
+  { id: 'dry-no', category: 'dry', group: 'dry' },
+  { id: 'dry-low', category: 'dry', group: 'dry' },
+  { id: 'dry-normal', category: 'dry', group: 'dry' },
+  { id: 'dry-any', category: 'dry', group: 'dry' },
+
+  // 2. Washing & temperature
+  { id: 'wash-30-extra', category: 'wash', group: 'wash' },
+  { id: 'wash-30-delicate', category: 'wash', group: 'wash' },
+  { id: 'wash-30', category: 'wash', group: 'wash' },
+  { id: 'wash-40-delicate', category: 'wash', group: 'wash' },
+  { id: 'wash-40', category: 'wash', group: 'wash' },
+  { id: 'wash-60', category: 'wash', group: 'wash' },
+  { id: 'wash-hand', category: 'wash', group: 'wash' },
+  { id: 'wash-no', category: 'wash', group: 'wash' },
+
+  // 3. Natural drying (single choice among line/shade/drip/flat/flat-shade; no-wring toggles independently)
+  { id: 'hang-line', category: 'hang', group: 'natural' },
+  { id: 'hang-shade', category: 'hang', group: 'natural' },
+  { id: 'hang-drip', category: 'hang', group: 'natural' },
+  { id: 'hang-flat', category: 'hang', group: 'natural' },
+  { id: 'hang-flat-shade', category: 'hang', group: 'natural' },
+  { id: 'hang-no-wring', category: 'hang', group: 'wring' },
+
+  // 4. Bleaching
+  { id: 'bleach-any', category: 'bleach', group: 'bleach' },
+  { id: 'bleach-non-chlorine', category: 'bleach', group: 'bleach' },
+  { id: 'bleach-no', category: 'bleach', group: 'bleach' },
+
+  // 5. Ironing & professional dry cleaning (separate subgroups)
+  { id: 'iron-no', category: 'finish', group: 'iron' },
+  { id: 'iron-low', category: 'finish', group: 'iron' },
+  { id: 'iron-mid', category: 'finish', group: 'iron' },
+  { id: 'iron-high', category: 'finish', group: 'iron' },
+  { id: 'dryclean-p', category: 'finish', group: 'dryclean' },
+  { id: 'dryclean-no', category: 'finish', group: 'dryclean' }
+];
+
+const SYMBOL_MAP = Object.fromEntries(WASH_SYMBOLS.map(item => [item.id, item]));
+
+// Clean, high-contrast line art primitives on a 48x48 viewBox.
+function symbolPrimitives(id) {
+  const ops = [];
+  const line = (x1, y1, x2, y2, w = 2.4) => ops.push({ t: 'l', x1, y1, x2, y2, w });
+  const path = (d, w = 2.4) => ops.push({ t: 'p', d, w });
+  const rect = (x, y, w, h, rx = 2, sw = 2.4) => ops.push({ t: 'r', x, y, w, h, rx, sw });
+  const circle = (cx, cy, r, fill = false, sw = 2.4) => ops.push({ t: 'c', cx, cy, r, fill, sw });
+  const text = (x, y, s, size = 12) => ops.push({ t: 't', x, y, s, size });
+  const cross = (x1 = 9, y1 = 10, x2 = 39, y2 = 38) => {
+    line(x1, y1, x2, y2, 2.6);
+    line(x2, y1, x1, y2, 2.6);
+  };
+  const tub = (underlines = 0) => {
+    const yTop = underlines > 0 ? 13 : 16;
+    const yBot = underlines > 0 ? 31 : 35;
+    path(`M7 ${yTop + 2} Q12 ${yTop - 2} 17 ${yTop + 2} T27 ${yTop + 2} T37 ${yTop + 2} T41 ${yTop + 1}`, 2.1);
+    path(`M7 ${yTop} L11 ${yBot} L37 ${yBot} L41 ${yTop}`, 2.4);
+    if (underlines >= 1) line(13, 35.5, 35, 35.5, 2.3);
+    if (underlines >= 2) line(13, 40, 35, 40, 2.3);
+  };
+  const iron = (dots = 0) => {
+    path('M10 32 L38 32 L36 22 Q34 19 26 19 L14 19 L10 32 Z', 2.4);
+    path('M18 19 L19 14 L32 14 Q35 14 35.5 21', 2.3);
+    if (dots === 1) circle(24, 26.5, 2.0, true, 0);
+    if (dots === 2) { circle(20.5, 26.5, 1.9, true, 0); circle(27.5, 26.5, 1.9, true, 0); }
+    if (dots === 3) {
+      circle(18.5, 26.5, 1.8, true, 0);
+      circle(24, 26.5, 1.8, true, 0);
+      circle(29.5, 26.5, 1.8, true, 0);
+    }
+  };
+  const triangle = () => path('M24 10 L40 37 L8 37 Z', 2.4);
+  const dryBox = (dots = 0, slash = false) => {
+    rect(10, 10, 28, 28, 2.5, 2.4);
+    circle(24, 24, 10.5, false, 2.3);
+    if (dots === 1) circle(24, 24, 2.2, true, 0);
+    if (dots === 2) { circle(20, 24, 2.1, true, 0); circle(28, 24, 2.1, true, 0); }
+    if (slash) cross(6, 7, 42, 41);
+  };
+
+  switch (id) {
+    case 'dry-no': dryBox(0, true); break;
+    case 'dry-low': dryBox(1, false); break;
+    case 'dry-normal': dryBox(2, false); break;
+    case 'dry-any': dryBox(0, false); break;
+
+    case 'wash-30-extra': tub(2); text(24, 28, '30', 11.2); break;
+    case 'wash-30-delicate': tub(1); text(24, 28, '30', 11.2); break;
+    case 'wash-30': tub(0); text(24, 31.5, '30', 12.2); break;
+    case 'wash-40-delicate': tub(1); text(24, 28, '40', 11.2); break;
+    case 'wash-40': tub(0); text(24, 31.5, '40', 12.2); break;
+    case 'wash-60': tub(0); text(24, 31.5, '60', 12.2); break;
+    case 'wash-hand':
+      tub(0);
+      path('M19 29 L19 18 Q19 15 21.5 15 Q23 15 23.2 18 M23.2 21 L23.2 12 Q23.2 9.5 25.5 9.5 Q27.2 9.5 27.2 12 L27.2 22 M27.2 18 Q27.2 15.5 29.5 15.5 Q31.2 15.5 31.2 18 L31.2 28 Q31.2 31.5 25 31.5 Q19 31.5 19 29', 2.0);
+      break;
+    case 'wash-no': tub(0); cross(6, 9, 42, 40); break;
+
+    case 'hang-line':
+      rect(10, 10, 28, 28, 2.5, 2.4);
+      path('M11 11 Q24 23 37 11', 2.2);
+      break;
+    case 'hang-shade':
+      rect(10, 10, 28, 28, 2.5, 2.4);
+      path('M11 11 Q24 23 37 11', 2.2);
+      line(10, 20, 20, 10, 2.1);
+      line(10, 27, 27, 10, 2.1);
+      break;
+    case 'hang-drip':
+      rect(10, 10, 28, 28, 2.5, 2.4);
+      line(18, 17, 18, 31, 2.3);
+      line(24, 17, 24, 31, 2.3);
+      line(30, 17, 30, 31, 2.3);
+      break;
+    case 'hang-flat':
+      rect(10, 10, 28, 28, 2.5, 2.4);
+      line(16, 24, 32, 24, 2.6);
+      break;
+    case 'hang-flat-shade':
+      rect(10, 10, 28, 28, 2.5, 2.4);
+      line(16, 25, 32, 25, 2.6);
+      line(10, 20, 20, 10, 2.1);
+      line(10, 27, 27, 10, 2.1);
+      break;
+    case 'hang-no-wring':
+      path('M9 21 Q15 15 24 24 Q33 33 39 27', 2.3);
+      path('M9 27 Q15 33 24 24 Q33 15 39 21', 2.3);
+      cross(9, 10, 39, 38);
+      break;
+
+    case 'bleach-any': triangle(); break;
+    case 'bleach-non-chlorine':
+      triangle();
+      line(18, 37, 28.5, 18.5, 2.2);
+      line(25.5, 37, 33, 24, 2.2);
+      break;
+    case 'bleach-no': triangle(); cross(8, 11, 40, 39); break;
+
+    case 'iron-no': iron(0); cross(9, 10, 39, 37); break;
+    case 'iron-low': iron(1); break;
+    case 'iron-mid': iron(2); break;
+    case 'iron-high': iron(3); break;
+
+    case 'dryclean-p':
+      circle(24, 24, 14, false, 2.4);
+      text(24, 30, 'P', 16);
+      break;
+    case 'dryclean-no':
+      circle(24, 24, 14, false, 2.4);
+      cross(8, 9, 40, 39);
+      break;
+    default:
+      rect(10, 10, 28, 28, 3, 2);
+  }
+  return ops;
+}
+
+function escapeXml(str) {
+  return String(str).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+function symbolSvg(id, className = 'sym-svg') {
+  const parts = symbolPrimitives(id).map(op => {
+    if (op.t === 'l') {
+      return `<line x1="${op.x1}" y1="${op.y1}" x2="${op.x2}" y2="${op.y2}" stroke="currentColor" stroke-width="${op.w}" stroke-linecap="round"/>`;
+    }
+    if (op.t === 'p') {
+      return `<path d="${op.d}" fill="none" stroke="currentColor" stroke-width="${op.w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+    if (op.t === 'r') {
+      return `<rect x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" rx="${op.rx}" fill="none" stroke="currentColor" stroke-width="${op.sw}"/>`;
+    }
+    if (op.t === 'c') {
+      return op.fill
+        ? `<circle cx="${op.cx}" cy="${op.cy}" r="${op.r}" fill="currentColor"/>`
+        : `<circle cx="${op.cx}" cy="${op.cy}" r="${op.r}" fill="none" stroke="currentColor" stroke-width="${op.sw}"/>`;
+    }
+    if (op.t === 't') {
+      return `<text x="${op.x}" y="${op.y}" text-anchor="middle" fill="currentColor" font-size="${op.size}" font-weight="700" font-family="system-ui,-apple-system,sans-serif">${escapeXml(op.s)}</text>`;
+    }
+    return '';
+  }).join('');
+  return `<svg class="${className}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${parts}</svg>`;
+}
+
+// Parse simple SVG path commands used by symbolPrimitives (M, L, Q, T, Z) onto Canvas 2D.
+function traceSvgPath(ctx, d) {
+  const tokens = d.match(/[MLQTZmlqtz]|-?\d+(?:\.\d+)?/g) || [];
+  let i = 0, cmd = '', cx = 0, cy = 0, lastCtrlX = 0, lastCtrlY = 0, prevCmd = '';
+  const num = () => Number(tokens[i++]);
+  ctx.beginPath();
+  while (i < tokens.length) {
+    if (/^[MLQTZmlqtz]$/.test(tokens[i])) cmd = tokens[i++];
+    if (cmd === 'M') {
+      cx = num(); cy = num();
+      ctx.moveTo(cx, cy);
+      prevCmd = 'M';
+      cmd = 'L';
+    } else if (cmd === 'L') {
+      cx = num(); cy = num();
+      ctx.lineTo(cx, cy);
+      prevCmd = 'L';
+    } else if (cmd === 'Q') {
+      const qx = num(), qy = num();
+      cx = num(); cy = num();
+      ctx.quadraticCurveTo(qx, qy, cx, cy);
+      lastCtrlX = qx; lastCtrlY = qy;
+      prevCmd = 'Q';
+    } else if (cmd === 'T') {
+      const qx = prevCmd === 'Q' || prevCmd === 'T' ? 2 * cx - lastCtrlX : cx;
+      const qy = prevCmd === 'Q' || prevCmd === 'T' ? 2 * cy - lastCtrlY : cy;
+      cx = num(); cy = num();
+      ctx.quadraticCurveTo(qx, qy, cx, cy);
+      lastCtrlX = qx; lastCtrlY = qy;
+      prevCmd = 'T';
+    } else if (cmd === 'Z' || cmd === 'z') {
+      ctx.closePath();
+      prevCmd = 'Z';
+    } else {
+      break;
+    }
+  }
+}
+
+function drawSymbolOnCanvas(ctx, id, x, y, size, color) {
+  const scale = size / 48;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  for (const op of symbolPrimitives(id)) {
+    if (op.t === 'l') {
+      ctx.lineWidth = op.w;
+      ctx.beginPath();
+      ctx.moveTo(op.x1, op.y1);
+      ctx.lineTo(op.x2, op.y2);
+      ctx.stroke();
+    } else if (op.t === 'p') {
+      ctx.lineWidth = op.w;
+      traceSvgPath(ctx, op.d);
+      ctx.stroke();
+    } else if (op.t === 'r') {
+      ctx.lineWidth = op.sw;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(op.x, op.y, op.w, op.h, op.rx);
+      else ctx.rect(op.x, op.y, op.w, op.h);
+      ctx.stroke();
+    } else if (op.t === 'c') {
+      ctx.beginPath();
+      ctx.arc(op.cx, op.cy, op.r, 0, Math.PI * 2);
+      if (op.fill) ctx.fill();
+      else { ctx.lineWidth = op.sw; ctx.stroke(); }
+    } else if (op.t === 't') {
+      ctx.font = `700 ${op.size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(op.s, op.x, op.y);
+    }
+  }
+  ctx.restore();
+}
+
+function toggleSymbolSelection(selectedList, symbolId) {
+  const sym = SYMBOL_MAP[symbolId];
+  if (!sym) return [...selectedList];
+  const current = new Set(selectedList);
+  if (current.has(symbolId)) {
+    current.delete(symbolId);
+  } else {
+    for (const id of [...current]) {
+      const other = SYMBOL_MAP[id];
+      if (!other) { current.delete(id); continue; }
+      if (other.group === sym.group) current.delete(id);
+    }
+    current.add(symbolId);
+  }
+  // Return ordered by catalog sequence for stable display & card layout.
+  return WASH_SYMBOLS.map(s => s.id).filter(id => current.has(id));
+}
+
+function evaluateCare(selectedList) {
+  const set = new Set(selectedList.filter(id => SYMBOL_MAP[id]));
+  const count = set.size;
+  if (count === 0) {
+    return {
+      level: 'empty',
+      headlineKey: 'verdictEmptyTitle',
+      subKey: 'verdictEmptySub',
+      conflict: false,
+      tips: []
+    };
+  }
+
+  const hasDryNo = set.has('dry-no');
+  const hasDryLow = set.has('dry-low');
+  const hasDryNormal = set.has('dry-normal');
+  const hasDryAny = set.has('dry-any');
+  const hasWashNo = set.has('wash-no');
+  const hasWashHand = set.has('wash-hand');
+  const hasWashDelicate = set.has('wash-30-extra') || set.has('wash-30-delicate') || set.has('wash-40-delicate');
+  const hasFlat = set.has('hang-flat') || set.has('hang-flat-shade');
+  const hasNoWring = set.has('hang-no-wring');
+  const hasDrycleanOnly = hasWashNo && set.has('dryclean-p');
+
+  const conflict = hasWashNo && (hasDryLow || hasDryNormal || hasDryAny);
+
+  let level = 'caution';
+  let headlineKey = 'verdictUnknownTitle';
+  let subKey = 'verdictUnknownSub';
+
+  if (conflict) {
+    level = 'danger';
+    headlineKey = 'verdictConflictTitle';
+    subKey = 'verdictConflictSub';
+  } else if (hasDryNo) {
+    level = 'danger';
+    headlineKey = 'verdictNoDryTitle';
+    subKey = hasWashNo ? 'verdictNoDryNoWashSub' : 'verdictNoDrySub';
+  } else if (hasWashNo) {
+    level = 'danger';
+    headlineKey = 'verdictNoWashTitle';
+    subKey = hasDrycleanOnly ? 'verdictDrycleanOnlySub' : 'verdictNoWashSub';
+  } else if (hasDryLow) {
+    level = 'caution';
+    headlineKey = 'verdictLowDryTitle';
+    subKey = (hasWashHand || hasWashDelicate || hasFlat) ? 'verdictLowDryCarefulSub' : 'verdictLowDrySub';
+  } else if (hasDryNormal || hasDryAny) {
+    if (hasWashHand || set.has('wash-30-extra')) {
+      level = 'caution';
+      headlineKey = 'verdictDryCheckTitle';
+      subKey = 'verdictDryCheckSub';
+    } else {
+      level = 'safe';
+      headlineKey = hasDryAny ? 'verdictAnyDryTitle' : 'verdictNormalDryTitle';
+      subKey = 'verdictSafeDrySub';
+    }
+  } else {
+    // No drying symbol selected yet: derive practical caution from other tags.
+    if (hasFlat || hasNoWring || hasWashHand || set.has('wash-30-extra')) {
+      level = 'caution';
+      headlineKey = 'verdictLikelyNoDryTitle';
+      subKey = 'verdictLikelyNoDrySub';
+    } else {
+      level = 'caution';
+      headlineKey = 'verdictUnknownTitle';
+      subKey = 'verdictUnknownSub';
+    }
+  }
+
+  // Build concise, practical plain-language action tips (ordered by importance).
+  const tips = [];
+  if (hasDryNo) tips.push('tipDryNo');
+  else if (hasDryLow) tips.push('tipDryLow');
+  else if (hasDryNormal) tips.push('tipDryNormal');
+  else if (hasDryAny) tips.push('tipDryAny');
+  else tips.push('tipDryMissing');
+
+  if (hasWashNo) tips.push('tipWashNo');
+  else if (hasWashHand) tips.push('tipWashHand');
+  else if (set.has('wash-30-extra')) tips.push('tipWash30Extra');
+  else if (set.has('wash-30-delicate')) tips.push('tipWash30Delicate');
+  else if (set.has('wash-30')) tips.push('tipWash30');
+  else if (set.has('wash-40-delicate')) tips.push('tipWash40Delicate');
+  else if (set.has('wash-40')) tips.push('tipWash40');
+  else if (set.has('wash-60')) tips.push('tipWash60');
+
+  if (set.has('hang-flat-shade')) tips.push('tipHangFlatShade');
+  else if (set.has('hang-flat')) tips.push('tipHangFlat');
+  else if (set.has('hang-drip')) tips.push('tipHangDrip');
+  else if (set.has('hang-shade')) tips.push('tipHangShade');
+  else if (set.has('hang-line')) tips.push('tipHangLine');
+  if (hasNoWring) tips.push('tipNoWring');
+
+  if (set.has('bleach-no')) tips.push('tipBleachNo');
+  else if (set.has('bleach-non-chlorine')) tips.push('tipBleachOxygen');
+  else if (set.has('bleach-any')) tips.push('tipBleachAny');
+
+  if (set.has('iron-no')) tips.push('tipIronNo');
+  else if (set.has('iron-low')) tips.push('tipIronLow');
+  else if (set.has('iron-mid')) tips.push('tipIronMid');
+  else if (set.has('iron-high')) tips.push('tipIronHigh');
+
+  if (set.has('dryclean-p')) tips.push('tipDrycleanP');
+  else if (set.has('dryclean-no')) tips.push('tipDrycleanNo');
+
+  return { level, headlineKey, subKey, conflict, tips };
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { WASH_CATEGORIES, WASH_SYMBOLS, SYMBOL_MAP, symbolSvg, drawSymbolOnCanvas, toggleSymbolSelection, evaluateCare };
+}
+</script>
+<script>
+'use strict';
+
+// Local-only 1080px PNG reminder card renderer (Canvas 2D) & photo thumbnail helper.
+// Zero network calls, zero uploads — everything runs strictly inside the browser.
+
+const CARD_THEMES = {
+  danger: {
+    bar: '#a63a35',
+    badgeBg: '#f9ecea',
+    badgeBorder: '#dfb7b2',
+    badgeText: '#8c2b27',
+    symBg: '#fffaf9',
+    symInk: '#8c2b27'
+  },
+  caution: {
+    bar: '#9c6615',
+    badgeBg: '#fbf4e4',
+    badgeBorder: '#e2cba0',
+    badgeText: '#7a4e0c',
+    symBg: '#fffdf8',
+    symInk: '#5c4319'
+  },
+  safe: {
+    bar: '#2d6247',
+    badgeBg: '#ebf3ee',
+    badgeBorder: '#b6d0c0',
+    badgeText: '#234f38',
+    symBg: '#f8fbf9',
+    symInk: '#234f38'
+  },
+  empty: {
+    bar: '#6d736e',
+    badgeBg: '#efede7',
+    badgeBorder: '#d5d2c8',
+    badgeText: '#3e453f',
+    symBg: '#faf8f3',
+    symInk: '#3e453f'
+  }
+};
+
+function cardRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) {
+    ctx.roundRect(x, y, w, h, r);
+  } else {
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+}
+
+function wrapTextLines(ctx, text, maxWidth, maxLines = 4) {
+  const clean = String(text || '').trim();
+  if (!clean) return [];
+  const paragraphs = clean.split(/\r?\n/);
+  const lines = [];
+  for (const para of paragraphs) {
+    const chars = Array.from(para);
+    let line = '';
+    for (const ch of chars) {
+      const test = line + ch;
+      const isClosingPunct = /[。，、；：！？」』）]/.test(ch);
+      if (ctx.measureText(test).width > maxWidth && line && !isClosingPunct) {
+        lines.push(line.trimEnd());
+        line = ch.trimStart();
+        if (lines.length >= maxLines) break;
+      } else {
+        line = test;
+      }
+    }
+    if (line && lines.length < maxLines) lines.push(line.trimEnd());
+    if (lines.length >= maxLines) break;
+  }
+  return lines;
+}
+
+function drawStatusIcon(ctx, level, cx, cy, r, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = r * 0.14;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (level === 'danger') {
+    const d = r * 0.44;
+    ctx.beginPath();
+    ctx.moveTo(cx - d, cy - d);
+    ctx.lineTo(cx + d, cy + d);
+    ctx.moveTo(cx + d, cy - d);
+    ctx.lineTo(cx - d, cy + d);
+    ctx.stroke();
+  } else if (level === 'safe') {
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.42, cy + r * 0.04);
+    ctx.lineTo(cx - r * 0.1, cy + r * 0.36);
+    ctx.lineTo(cx + r * 0.44, cy - r * 0.32);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r * 0.46);
+    ctx.lineTo(cx, cy + r * 0.1);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy + r * 0.42, r * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCoverImage(ctx, img, x, y, w, h, radius) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+  const scale = Math.max(w / iw, h / ih);
+  const sw = w / scale;
+  const sh = h / scale;
+  const sx = (iw - sw) / 2;
+  const sy = (ih - sh) / 2;
+  ctx.save();
+  cardRoundRect(ctx, x, y, w, h, radius);
+  ctx.clip();
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  ctx.restore();
+}
+
+// Render a clean 1080px-wide PNG card to the given canvas element.
+function renderReminderCard(canvas, options) {
+  const {
+    lang = 'zh-TW',
+    t,
+    selected = [],
+    verdict,
+    nickname = '',
+    note = '',
+    photoImg = null,
+    release = 'v001'
+  } = options;
+
+  const isRtl = lang === 'ar';
+  const theme = CARD_THEMES[verdict.level] || CARD_THEMES.empty;
+  const W = 1080;
+  const padX = 72;
+  const innerW = W - padX * 2;
+  const fontStack = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif';
+
+  // Measure dynamic layout height first.
+  const tmpCtx = canvas.getContext('2d');
+  tmpCtx.font = `700 48px ${fontStack}`;
+  const nickText = nickname.trim() || t.cardDefaultItem;
+  const nickLines = wrapTextLines(tmpCtx, nickText, photoImg ? innerW - 220 : innerW, 2);
+
+  tmpCtx.font = `500 30px ${fontStack}`;
+  const noteLines = note.trim() ? wrapTextLines(tmpCtx, note.trim(), innerW - 64, 3) : [];
+
+  const tipRows = verdict.tips.slice(0, 6).map(key => {
+    tmpCtx.font = `500 32px ${fontStack}`;
+    return wrapTextLines(tmpCtx, t[key], innerW - 96, 2);
+  });
+
+  const symPerRow = Math.min(Math.max(selected.length, 1), 4);
+  const symRows = selected.length ? Math.ceil(selected.length / symPerRow) : 0;
+
+  let totalH = 0;
+  totalH += 22;           // top accent bar
+  totalH += 72;           // breathing space
+  totalH += 56;           // kicker line
+  totalH += 28;
+  totalH += Math.max(photoImg ? 184 : 0, nickLines.length * 64 + 12);
+  totalH += 36;
+  totalH += 216;          // big traffic-light verdict banner
+  totalH += 36;
+  if (symRows > 0) {
+    totalH += 54 + symRows * 190 + (symRows - 1) * 18 + 30;
+  }
+  if (tipRows.length > 0) {
+    totalH += 52;
+    for (const lines of tipRows) totalH += lines.length * 46 + 22;
+    totalH += 20;
+  }
+  if (noteLines.length > 0) {
+    totalH += 44 + noteLines.length * 44 + 44;
+  }
+  totalH += 98;           // subtle footer
+  totalH = Math.max(totalH, 1080);
+
+  canvas.width = W;
+  canvas.height = Math.round(totalH);
+  const ctx = canvas.getContext('2d');
+
+  // Linen paper base
+  ctx.fillStyle = '#f6f4ef';
+  ctx.fillRect(0, 0, W, canvas.height);
+
+  // Inner card surface
+  cardRoundRect(ctx, 32, 32, W - 64, canvas.height - 64, 34);
+  ctx.fillStyle = '#fffefb';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#e1ddd3';
+  ctx.stroke();
+
+  // Top semantic color ribbon clipped to card
+  ctx.save();
+  cardRoundRect(ctx, 32, 32, W - 64, canvas.height - 64, 34);
+  ctx.clip();
+  ctx.fillStyle = theme.bar;
+  ctx.fillRect(32, 32, W - 64, 22);
+  ctx.restore();
+
+  let y = 104;
+  const textAlign = isRtl ? 'right' : 'left';
+  const anchorX = isRtl ? W - padX : padX;
+
+  // Kicker
+  ctx.fillStyle = '#5c665f';
+  ctx.font = `600 26px ${fontStack}`;
+  ctx.textAlign = textAlign;
+  ctx.textBaseline = 'top';
+  ctx.fillText(t.cardKicker, anchorX, y);
+  y += 50;
+
+  // Item nickname + optional thumbnail
+  const headerTop = y;
+  const thumbSize = 180;
+  const textMaxW = photoImg ? innerW - thumbSize - 32 : innerW;
+  if (photoImg) {
+    const thumbX = isRtl ? padX : W - padX - thumbSize;
+    drawCoverImage(ctx, photoImg, thumbX, headerTop, thumbSize, thumbSize, 26);
+    ctx.strokeStyle = '#dad6cc';
+    ctx.lineWidth = 2;
+    cardRoundRect(ctx, thumbX, headerTop, thumbSize, thumbSize, 26);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#252c27';
+  ctx.font = `700 48px ${fontStack}`;
+  const fittedNickLines = wrapTextLines(ctx, nickText, textMaxW, 2);
+  const nickBlockH = fittedNickLines.length * 64;
+  let ny = photoImg ? headerTop + Math.max(0, (thumbSize - nickBlockH) / 2 - 4) : headerTop + 6;
+  for (const line of fittedNickLines) {
+    ctx.fillText(line, anchorX, ny);
+    ny += 64;
+  }
+  y = headerTop + Math.max(photoImg ? thumbSize : 0, nickBlockH + 12) + 34;
+
+  // Big traffic-light verdict banner
+  const bannerH = 216;
+  cardRoundRect(ctx, padX, y, innerW, bannerH, 28);
+  ctx.fillStyle = theme.badgeBg;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = theme.badgeBorder;
+  ctx.stroke();
+
+  const iconCx = isRtl ? W - padX - 88 : padX + 88;
+  drawStatusIcon(ctx, verdict.level, iconCx, y + bannerH / 2, 46, theme.badgeText);
+
+  const vTextX = isRtl ? W - padX - 164 : padX + 164;
+  const vMaxW = innerW - 200;
+  ctx.fillStyle = theme.badgeText;
+  ctx.font = `800 58px ${fontStack}`;
+  const headText = t[verdict.headlineKey];
+  const headSize = ctx.measureText(headText).width > vMaxW ? 48 : 58;
+  ctx.font = `800 ${headSize}px ${fontStack}`;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(headText, vTextX, y + 84);
+
+  ctx.fillStyle = '#38403a';
+  ctx.font = `500 28px ${fontStack}`;
+  const subLines = wrapTextLines(ctx, t[verdict.subKey], vMaxW, 2);
+  ctx.textBaseline = 'top';
+  let sy = y + 132;
+  for (const line of subLines) {
+    ctx.fillText(line, vTextX, sy);
+    sy += 36;
+  }
+  y += bannerH + 40;
+
+  // Selected ISO/CNS care symbols drawn as crisp vector paths
+  if (selected.length > 0) {
+    ctx.fillStyle = '#5c665f';
+    ctx.font = `600 25px ${fontStack}`;
+    ctx.textAlign = textAlign;
+    ctx.fillText(t.cardSymbolsLabel, anchorX, y);
+    y += 46;
+
+    const gap = 18;
+    const cols = Math.min(Math.max(selected.length, 1), 4);
+    const tileW = (innerW - gap * (cols - 1)) / cols;
+    const tileH = 180;
+
+    selected.forEach((symId, idx) => {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const colPos = isRtl ? (cols - 1 - c) : c;
+      const tx = padX + colPos * (tileW + gap);
+      const ty = y + r * (tileH + gap);
+
+      cardRoundRect(ctx, tx, ty, tileW, tileH, 22);
+      ctx.fillStyle = symId === 'dry-no' || symId === 'wash-no' ? '#fcf2f0' : '#f7f5f0';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = symId === 'dry-no' || symId === 'wash-no' ? '#e1bbb6' : '#ddd9cf';
+      ctx.stroke();
+
+      const symSize = 96;
+      const symColor = symId === 'dry-no' || symId === 'wash-no' ? '#8c2b27' : '#252c27';
+      drawSymbolOnCanvas(ctx, symId, tx + (tileW - symSize) / 2, ty + 18, symSize, symColor);
+
+      ctx.fillStyle = '#2c342e';
+      ctx.font = `600 24px ${fontStack}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const label = t.symbols[symId] ? t.symbols[symId].short : symId;
+      const shortLines = wrapTextLines(ctx, label, tileW - 18, 2);
+      ctx.fillText(shortLines[0] || '', tx + tileW / 2, ty + 122);
+    });
+
+    y += symRows * tileH + (symRows - 1) * gap + 38;
+  }
+
+  // Plain-language checklist
+  if (tipRows.length > 0) {
+    ctx.textAlign = textAlign;
+    ctx.fillStyle = '#5c665f';
+    ctx.font = `600 25px ${fontStack}`;
+    ctx.fillText(t.cardTipsLabel, anchorX, y);
+    y += 48;
+
+    for (const lines of tipRows) {
+      const dotX = isRtl ? W - padX - 18 : padX + 18;
+      ctx.fillStyle = theme.bar;
+      ctx.beginPath();
+      ctx.arc(dotX, y + 20, 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#262d28';
+      ctx.font = `500 32px ${fontStack}`;
+      const tx = isRtl ? W - padX - 46 : padX + 46;
+      for (const line of lines) {
+        ctx.fillText(line, tx, y);
+        y += 46;
+      }
+      y += 22;
+    }
+  }
+
+  // Extra family note box
+  if (noteLines.length > 0) {
+    y += 6;
+    const noteBoxH = noteLines.length * 44 + 46;
+    cardRoundRect(ctx, padX, y, innerW, noteBoxH, 20);
+    ctx.fillStyle = '#f5f2ea';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#dcd7cb';
+    ctx.stroke();
+
+    ctx.fillStyle = '#2f3731';
+    ctx.font = `500 30px ${fontStack}`;
+    ctx.textAlign = textAlign;
+    const nx = isRtl ? W - padX - 30 : padX + 30;
+    let lny = y + 24;
+    for (const line of noteLines) {
+      ctx.fillText(line, nx, lny);
+      lny += 44;
+    }
+    y += noteBoxH + 20;
+  }
+
+  // Quiet footer
+  const footY = canvas.height - 86;
+  ctx.strokeStyle = '#e6e2d8';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(padX, footY - 18);
+  ctx.lineTo(W - padX, footY - 18);
+  ctx.stroke();
+
+  ctx.fillStyle = '#68716b';
+  ctx.font = `500 24px ${fontStack}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(t.appName, padX, footY);
+
+  ctx.textAlign = 'right';
+  ctx.fillText(`${release} · Beta · by TaiOne`, W - padX, footY);
+}
+
+// Safely decode and shrink a user-picked garment photo locally (no upload).
+function readLocalThumbnail(file, maxSide = 360) {
+  return new Promise((resolve, reject) => {
+    if (!file || !String(file.type || '').startsWith('image/')) {
+      reject(Error('Invalid image'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(Error('Read failed'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(Error('Decode failed'));
+      img.onload = () => {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const ratio = Math.min(1, maxSide / Math.max(iw, ih));
+        const cw = Math.max(1, Math.round(iw * ratio));
+        const ch = Math.max(1, Math.round(ih * ratio));
+        const off = document.createElement('canvas');
+        off.width = cw;
+        off.height = ch;
+        const ctx = off.getContext('2d');
+        ctx.drawImage(img, 0, 0, cw, ch);
+        let dataUrl = '';
+        try {
+          dataUrl = off.toDataURL('image/jpeg', 0.82);
+        } catch {
+          reject(Error('Encode failed'));
+          return;
+        }
+        const thumbImg = new Image();
+        thumbImg.onload = () => resolve({ dataUrl, img: thumbImg });
+        thumbImg.onerror = () => reject(Error('Thumb load failed'));
+        thumbImg.setAttribute('src', dataUrl);
+      };
+      img.setAttribute('src', String(reader.result));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { renderReminderCard, readLocalThumbnail };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_LANG_KEY = 'wash-label.language';
+const STORAGE_STATE_KEY = 'wash-label.state.v1';
+
+const languageSelect = el('language');
+const dialog = document.querySelector('dialog');
+const canvas = el('cardCanvas');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoClear');
+
+let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try {
+  langChoice = langChoice || matchLanguage(localStorage.getItem(STORAGE_LANG_KEY));
+} catch {}
+
+let state = {
+  selected: [],
+  nickname: '',
+  note: '',
+  photoDataUrl: ''
+};
+let photoImg = null;
+let undoSnapshot = null;
+let toastTimer = null;
+
+function currentLang() {
+  return langChoice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function getDict() {
+  return messages[currentLang()] || messages['zh-TW'];
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_STATE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return;
+    if (Array.isArray(parsed.selected)) {
+      state.selected = parsed.selected.filter(id => typeof id === 'string' && SYMBOL_MAP[id]);
+    }
+    if (typeof parsed.nickname === 'string') state.nickname = parsed.nickname.slice(0, 40);
+    if (typeof parsed.note === 'string') state.note = parsed.note.slice(0, 80);
+    if (typeof parsed.photoDataUrl === 'string' && parsed.photoDataUrl.startsWith('data:image/')) {
+      state.photoDataUrl = parsed.photoDataUrl;
+    }
+  } catch {
+    // Ignore corrupt saved data and start cleanly.
+    state = { selected: [], nickname: '', note: '', photoDataUrl: '' };
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify({
+      selected: state.selected,
+      nickname: state.nickname,
+      note: state.note,
+      photoDataUrl: state.photoDataUrl
+    }));
+  } catch {
+    // If photo exceeds storage quota, save text & tags without the photo.
+    try {
+      localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify({
+        selected: state.selected,
+        nickname: state.nickname,
+        note: state.note,
+        photoDataUrl: ''
+      }));
+    } catch {}
+  }
+}
+
+function hasUserWork() {
+  return state.selected.length > 0 || Boolean(state.nickname.trim()) || Boolean(state.note.trim()) || Boolean(state.photoDataUrl);
+}
+
+function showToast(text, withUndo = false) {
+  clearTimeout(toastTimer);
+  toastText.textContent = text;
+  undoBtn.hidden = !withUndo;
+  toast.hidden = false;
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+    undoBtn.hidden = true;
+    undoSnapshot = null;
+  }, withUndo ? 5000 : 1900);
+}
+
+function statusIconSvg(level) {
+  if (level === 'danger') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  }
+  if (level === 'safe') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  if (level === 'caution') {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5v7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.5" r="1.6" fill="currentColor"/></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+}
+
+function buildSymbolPicker() {
+  const container = el('symbolGroups');
+  const t = getDict();
+  container.innerHTML = '';
+
+  for (const cat of WASH_CATEGORIES) {
+    const items = WASH_SYMBOLS.filter(s => s.category === cat.id);
+    const groupEl = document.createElement('section');
+    groupEl.className = 'sym-group';
+
+    const head = document.createElement('div');
+    head.className = 'sym-group-head';
+    const title = document.createElement('h2');
+    title.textContent = t.catTitles[cat.id];
+    const hint = document.createElement('span');
+    hint.textContent = t.catHints[cat.id];
+    head.append(title, hint);
+
+    const grid = document.createElement('div');
+    grid.className = 'sym-grid';
+    grid.dataset.cols = String(items.length === 4 ? 4 : items.length === 8 ? 4 : items.length === 6 ? 6 : 3);
+
+    for (const sym of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sym-btn';
+      btn.dataset.symbolId = sym.id;
+      if (sym.id === 'dry-no' || sym.id === 'wash-no') btn.dataset.danger = 'true';
+      const active = state.selected.includes(sym.id);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.setAttribute('aria-label', t.symbols[sym.id].full);
+      btn.innerHTML = symbolSvg(sym.id) + `<span class="sym-label">${t.symbols[sym.id].short}</span>`;
+      btn.onclick = () => {
+        state.selected = toggleSymbolSelection(state.selected, sym.id);
+        saveState();
+        renderAll();
+      };
+      grid.append(btn);
+    }
+
+    groupEl.append(head, grid);
+    container.append(groupEl);
+  }
+}
+
+function renderVerdictAndCard() {
+  const lang = currentLang();
+  const t = getDict();
+  const verdict = evaluateCare(state.selected);
+
+  const panel = el('verdictPanel');
+  panel.dataset.level = verdict.level;
+  el('verdictIcon').innerHTML = statusIconSvg(verdict.level);
+  el('verdictTitle').textContent = t[verdict.headlineKey];
+  el('verdictSub').textContent = t[verdict.subKey];
+
+  const tipsEl = el('verdictTips');
+  tipsEl.innerHTML = '';
+  if (verdict.tips.length > 0) {
+    for (const key of verdict.tips) {
+      const li = document.createElement('li');
+      li.textContent = t[key];
+      tipsEl.append(li);
+    }
+    tipsEl.hidden = false;
+  } else {
+    tipsEl.hidden = true;
+  }
+
+  const bar = el('selectedBar');
+  const chipsEl = el('selectedChips');
+  chipsEl.innerHTML = '';
+  if (state.selected.length > 0) {
+    for (const id of state.selected) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.setAttribute('aria-label', `${t.removeChipPrefix} ${t.symbols[id].full}`);
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = t.symbols[id].short;
+      const xSpan = document.createElement('span');
+      xSpan.className = 'chip-x';
+      xSpan.textContent = '×';
+      chip.append(labelSpan, xSpan);
+      chip.onclick = () => {
+        state.selected = state.selected.filter(s => s !== id);
+        saveState();
+        renderAll();
+      };
+      chipsEl.append(chip);
+    }
+    bar.hidden = false;
+  } else {
+    bar.hidden = true;
+  }
+
+  // Update button aria-pressed states without rebuilding DOM unnecessarily
+  for (const btn of document.querySelectorAll('[data-symbol-id]')) {
+    const active = state.selected.includes(btn.dataset.symbolId);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
+  // Render 1080px preview canvas
+  renderReminderCard(canvas, {
+    lang,
+    t,
+    selected: state.selected,
+    verdict,
+    nickname: state.nickname,
+    note: state.note,
+    photoImg,
+    release: typeof RELEASE === 'string' ? RELEASE : 'v001'
+  });
+
+  el('removePhoto').hidden = !photoImg && !state.photoDataUrl;
+}
+
+function buildCopySummary() {
+  const t = getDict();
+  const verdict = evaluateCare(state.selected);
+  const lines = [t.copyHeader];
+  if (state.nickname.trim()) lines.push(t.copyItemPrefix + state.nickname.trim());
+  lines.push(t.copyVerdictPrefix + t[verdict.headlineKey]);
+  for (const key of verdict.tips.slice(0, 5)) {
+    lines.push('・' + t[key]);
+  }
+  if (state.note.trim()) lines.push(t.copyNotePrefix + state.note.trim());
+  lines.push(t.copyFooter);
+  return lines.join('\n');
+}
+
+function canvasToPngBlob() {
+  return new Promise((resolve, reject) => {
+    if (!canvas.toBlob) {
+      reject(Error('toBlob unavailable'));
+      return;
+    }
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(Error('PNG encode failed'));
+    }, 'image/png');
+  });
+}
+
+function safeFileSlug() {
+  const base = state.nickname.trim().replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 20);
+  return base ? `wash-label-${base}.png` : 'wash-label-reminder.png';
+}
+
+function updateShareVisibility() {
+  const shareBtn = el('shareCard');
+  if (!navigator.canShare || typeof File !== 'function') {
+    shareBtn.hidden = true;
+    return;
+  }
+  try {
+    const testFile = new File([new Uint8Array([1])], 'test.png', { type: 'image/png' });
+    shareBtn.hidden = !navigator.canShare({ files: [testFile] });
+  } catch {
+    shareBtn.hidden = true;
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code] || messages['zh-TW'];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appName;
+  el('version').textContent = `${RELEASE} · ${t.versionSuffix}`;
+  if (languageSelect.options.length > 0) {
+    languageSelect.options[0].textContent = t.auto;
+    languageSelect.value = langChoice || 'auto';
+  }
+  el('language').setAttribute('aria-label', t.language);
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  el('nicknameInput').placeholder = t.nicknamePlaceholder;
+  el('noteInput').placeholder = t.notePlaceholder;
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key]) node.textContent = t[key];
+  }
+}
+
+function renderAll() {
+  translate();
+  buildSymbolPicker();
+  renderVerdictAndCard();
+}
+
+// Language selector setup
+languageSelect.add(new Option('', 'auto'));
+for (const [code, dict] of Object.entries(messages)) {
+  languageSelect.add(new Option(dict.name, code));
+}
+languageSelect.onchange = () => {
+  langChoice = matchLanguage(languageSelect.value);
+  try {
+    if (langChoice) localStorage.setItem(STORAGE_LANG_KEY, langChoice);
+    else localStorage.removeItem(STORAGE_LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  renderAll();
+};
+window.addEventListener('languagechange', () => {
+  if (!langChoice) renderAll();
+});
+
+// Wire controls
+el('help').onclick = () => dialog.showModal();
+
+el('reset').onclick = () => {
+  if (!state.selected.length) return;
+  undoSnapshot = { ...state, selected: [...state.selected] };
+  state.selected = [];
+  saveState();
+  renderAll();
+  showToast(getDict().clearDone, true);
+};
+
+undoBtn.onclick = () => {
+  if (!undoSnapshot) return;
+  state = { ...undoSnapshot, selected: [...undoSnapshot.selected] };
+  undoSnapshot = null;
+  saveState();
+  el('nicknameInput').value = state.nickname;
+  el('noteInput').value = state.note;
+  toast.hidden = true;
+  undoBtn.hidden = true;
+  renderAll();
+};
+
+el('nicknameInput').addEventListener('input', event => {
+  state.nickname = event.target.value.slice(0, 40);
+  saveState();
+  renderVerdictAndCard();
+});
+
+el('noteInput').addEventListener('input', event => {
+  state.note = event.target.value.slice(0, 80);
+  saveState();
+  renderVerdictAndCard();
+});
+
+el('photoInput').addEventListener('change', async event => {
+  const errEl = el('photoError');
+  errEl.hidden = true;
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    const { dataUrl, img } = await readLocalThumbnail(file, 360);
+    state.photoDataUrl = dataUrl;
+    photoImg = img;
+    saveState();
+    renderVerdictAndCard();
+  } catch {
+    errEl.textContent = getDict().photoFailed;
+    errEl.hidden = false;
+  } finally {
+    event.target.value = '';
+  }
+});
+
+el('removePhoto').onclick = () => {
+  state.photoDataUrl = '';
+  photoImg = null;
+  el('photoError').hidden = true;
+  saveState();
+  renderVerdictAndCard();
+};
+
+el('downloadPng').onclick = async () => {
+  try {
+    const blob = await canvasToPngBlob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.download = safeFileSlug();
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(getDict().pngSavedToast);
+  } catch {
+    showToast(getDict().copyFailedToast);
+  }
+};
+
+el('shareCard').onclick = async () => {
+  try {
+    const blob = await canvasToPngBlob();
+    const file = new File([blob], safeFileSlug(), { type: 'image/png' });
+    await navigator.share({
+      title: getDict().appName,
+      text: buildCopySummary(),
+      files: [file]
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    el('downloadPng').click();
+  }
+};
+
+el('copyText').onclick = async () => {
+  const text = buildCopySummary();
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      showToast(getDict().copiedToast);
+      return;
+    }
+    throw Error('Clipboard API unavailable');
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      showToast(ok ? getDict().copiedToast : getDict().copyFailedToast);
+    } catch {
+      showToast(getDict().copyFailedToast);
+    }
+  }
+};
+
+// Initial boot
+loadState();
+el('nicknameInput').value = state.nickname;
+el('noteInput').value = state.note;
+if (state.photoDataUrl) {
+  const img = new Image();
+  img.onload = () => {
+    photoImg = img;
+    renderVerdictAndCard();
+  };
+  img.onerror = () => {
+    state.photoDataUrl = '';
+    photoImg = null;
+    saveState();
+    renderVerdictAndCard();
+  };
+  img.setAttribute('src', state.photoDataUrl);
+}
+updateShareVisibility();
+renderAll();
+</script>
+</body>
+</html>
