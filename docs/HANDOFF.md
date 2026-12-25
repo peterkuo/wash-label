@@ -29,10 +29,20 @@
 - `node ../webapp-kit/tools/stability-lint.mjs wash-label`
 
 ## GitHub 儲存庫、Pages 與清單狀態
-- 儲存庫：`https://github.com/peterkuo/wash-label`（分支 `main`）
+- 儲存庫：`https://github.com/peterkuo/wash-label`（公開、分支 `main`）
 - 正式網址：`https://peterkuo.github.io/wash-label/`
-- 本次狀態：`v001 · Beta` 已建倉並推送發布；Local 已登記 `catalog.local`；公開目錄即將送入投遞箱佇列。
+- 發布提交（產品版本）：`2a2e00e9e7c0bc15526e282638e2236730589fd9`（`v001 · Beta`）
+- GitHub Pages API：`status: "built"`、`https_enforced: true`（`source: main /`），建置時間 `2026-12-25T08:30:57Z`，無建置錯誤。
+- 線上 HTTP 查證：本機環境對 `peterkuo.github.io` 之 DNS 解析返回 `202.39.62.156`（非 GitHub Pages 標準 IP），本機 `fetch`／`curl` 皆連線逾時，未能直接由本機測得 HTTP 200；請於一般外部網路或手機瀏覽器開啟正式網址複驗。
+- Local 清單：`webapp-kit/catalog.local` 已登記 `wash-label: "這件能烘嗎？"`；執行 `catalog.mjs --refresh` 時本機 4417 服務未啟動（`fetch failed`），待服務啟動後刷新。
+- 公開目錄投遞箱：`directory-queue.mjs` 已入列（`id: 8`, `status: "pending"`, `version: "v001"`, `sha: "2a2e00e9e7c0bc15526e282638e2236730589fd9"`），待總排程統一 `flush`。
 - 備註：因目前 GitHub CLI OAuth token 未含 `workflow` scope，初始提交未包含 `.github/workflows/verify.yml`（所有測試已於本機完整通過）；如需 GitHub Actions 自動化，待以含 `workflow` scope 之憑證補回即可。
+
+## 已測項目與結果、實機待測項目
+- `node --test tools/verify.mjs`：**13/13 PASS**
+- `node ../webapp-kit/tools/stability-lint.mjs wash-label`：**0 error(s), 0 warn(s)**
+- 無頭 Edge E2E（測完已刪除暫存腳本）：0 `console.error` / 0 `pageerror` / 0 失敗請求；27 個洗標 SVG、紅／黃／綠判決與衝突警示、1080px PNG 圖卡生成與下載、本機縮圖上傳與移除、文字複製、清除與 Undo 復原、說明 `<dialog>`、繁中／英文切換、`localStorage` 重整還原與損毀自癒、`offline.html` (`file://`) 離線操作、桌面 `1280×800` 與手機 `390×844` 零水平溢位（最小按鍵 `76×82px`）全數 PASS。
+- 實機待測：iPhone Safari / Android Chrome 加入主畫面與分享圖卡至 LINE、外部網路實開正式站確認 HTTP 200 與 GoatCounter 統計。
 
 ## 已知限制與下一步
 - `v001 · Beta` 目前介面提供 `zh-TW` + `en`，轉正前可視需求補齊 18 語系介面。
