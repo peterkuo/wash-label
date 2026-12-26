@@ -341,9 +341,9 @@ function evaluateCare(selectedList) {
   } else if (hasDryLow) {
     level = 'caution';
     headlineKey = 'verdictLowDryTitle';
-    subKey = (hasWashHand || hasWashDelicate || hasFlat) ? 'verdictLowDryCarefulSub' : 'verdictLowDrySub';
+    subKey = (hasWashHand || hasWashDelicate || hasFlat || hasNoWring) ? 'verdictLowDryCarefulSub' : 'verdictLowDrySub';
   } else if (hasDryNormal || hasDryAny) {
-    if (hasWashHand || set.has('wash-30-extra')) {
+    if (hasWashHand || hasWashDelicate || hasFlat || hasNoWring) {
       level = 'caution';
       headlineKey = 'verdictDryCheckTitle';
       subKey = 'verdictDryCheckSub';

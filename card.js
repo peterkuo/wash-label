@@ -159,7 +159,7 @@ function renderReminderCard(canvas, options) {
   tmpCtx.font = `500 30px ${fontStack}`;
   const noteLines = note.trim() ? wrapTextLines(tmpCtx, note.trim(), innerW - 64, 3) : [];
 
-  const tipRows = verdict.tips.slice(0, 6).map(key => {
+  const tipRows = verdict.tips.map(key => {
     tmpCtx.font = `500 32px ${fontStack}`;
     return wrapTextLines(tmpCtx, t[key], innerW - 96, 2);
   });
@@ -294,7 +294,7 @@ function renderReminderCard(canvas, options) {
     const gap = 18;
     const cols = Math.min(Math.max(selected.length, 1), 4);
     const tileW = (innerW - gap * (cols - 1)) / cols;
-    const tileH = 180;
+    const tileH = 190;
 
     selected.forEach((symId, idx) => {
       const r = Math.floor(idx / cols);
@@ -310,17 +310,22 @@ function renderReminderCard(canvas, options) {
       ctx.strokeStyle = symId === 'dry-no' || symId === 'wash-no' ? '#e1bbb6' : '#ddd9cf';
       ctx.stroke();
 
-      const symSize = 96;
+      const symSize = 90;
       const symColor = symId === 'dry-no' || symId === 'wash-no' ? '#8c2b27' : '#252c27';
-      drawSymbolOnCanvas(ctx, symId, tx + (tileW - symSize) / 2, ty + 18, symSize, symColor);
+      drawSymbolOnCanvas(ctx, symId, tx + (tileW - symSize) / 2, ty + 16, symSize, symColor);
 
       ctx.fillStyle = '#2c342e';
-      ctx.font = `600 24px ${fontStack}`;
+      ctx.font = `600 23px ${fontStack}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       const label = t.symbols[symId] ? t.symbols[symId].short : symId;
       const shortLines = wrapTextLines(ctx, label, tileW - 18, 2);
-      ctx.fillText(shortLines[0] || '', tx + tileW / 2, ty + 122);
+      if (shortLines.length >= 2) {
+        ctx.fillText(shortLines[0], tx + tileW / 2, ty + 116);
+        ctx.fillText(shortLines[1], tx + tileW / 2, ty + 146);
+      } else {
+        ctx.fillText(shortLines[0] || '', tx + tileW / 2, ty + 126);
+      }
     });
 
     y += symRows * tileH + (symRows - 1) * gap + 38;

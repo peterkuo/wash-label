@@ -50,8 +50,8 @@ const messages = {
     verdictLowDryTitle: '僅限低溫烘乾',
     verdictLowDrySub: '烘衣機請選低溫／精緻行程（≤ 60°C），切勿高溫強烘。',
     verdictLowDryCarefulSub: '衣料偏嬌嫩，建議翻面裝洗衣袋並縮短低溫烘乾時間，八成乾即取出晾乾最保險。',
-    verdictDryCheckTitle: '可烘乾，但建議保守處理',
-    verdictDryCheckSub: '烘標允許滾筒烘乾，但水洗標要求極柔或手洗；建議裝袋並先試低溫。',
+    verdictDryCheckTitle: '標示可烘，但建議低溫或改晾乾',
+    verdictDryCheckSub: '雖標示可烘乾，但同時含柔洗、手洗、平放或不可扭乾標示；建議低溫短時試烘或直接自然晾乾。',
     verdictNormalDryTitle: '可一般烘乾',
     verdictAnyDryTitle: '可安心滾筒烘乾',
     verdictSafeDrySub: '符合標示條件下可進烘衣機，翻面並避免過度烘烤更耐穿。',
@@ -62,7 +62,13 @@ const messages = {
 
     selectedLabel: '已選洗標',
     clearDone: '已清除所有選取',
+    resetAll: '換下一件',
+    resetAllDone: '已清空這件衣服的所有設定',
     removeChipPrefix: '移除',
+    floatingJump: '看結果',
+    floatingSelectedTemplate: '已選 {n} 項',
+    subGroupIron: '熨燙',
+    subGroupDryclean: '專業乾洗',
 
     // Categories
     catTitles: {
@@ -147,13 +153,16 @@ const messages = {
 
     // Reminder card generator
     cardSectionTitle: '防烘壞提醒圖卡',
-    cardSectionSub: '產生 1080px 乾淨圖卡，直接丟進家庭 LINE 群組提醒家人。全程本機製作、零上傳。',
+    cardSectionSub: '產生清晰提醒圖卡，直接丟進家庭 LINE 群組防烘壞。全程本機製作、絕不上傳。',
+    cardExtrasSummary: '＋ 加上衣服名稱、照片或叮嚀（選填）',
+    cardEmptyHint: '請先點選至少 1 個洗標符號，即可下載或分享圖卡。',
+    needSymbolToast: '請先點選至少 1 個洗標符號',
     nicknameLabel: '衣服暱稱（選填）',
     nicknamePlaceholder: '例：藍色羊毛衣、寶寶圍兜',
     noteLabel: '給家人的補充叮嚀（選填）',
     notePlaceholder: '例：拜託不要跟毛巾一起烘！',
-    photoLabel: '附加衣物縮圖（選填，僅本機裁切）',
-    photoPickBtn: '選擇照片縮圖',
+    photoLabel: '放上衣服照片（選填，僅留本機）',
+    photoPickBtn: '選擇衣服照片',
     photoRemoveBtn: '移除照片',
     photoFailed: '無法讀取這張圖片，請換一張常見格式（JPG/PNG/WebP）。',
     downloadPngBtn: '下載提醒圖卡 PNG',
@@ -161,7 +170,7 @@ const messages = {
     copyTextBtn: '複製提醒文字',
     copiedToast: '已複製提醒文字，可直接貼進 LINE',
     copyFailedToast: '無法自動複製，請手動選取文字',
-    pngSavedToast: '已產生 1080px 提醒圖卡',
+    pngSavedToast: '已儲存提醒圖卡 PNG',
     cardKicker: '洗衣提醒卡 · 丟洗衣機前先看',
     cardDefaultItem: '這件衣服的洗護提醒',
     cardSymbolsLabel: '領標符號',
@@ -180,7 +189,7 @@ const messages = {
     helpRule3: '方框線條 = 自然晾乾（橫線平放、左上斜線陰乾）',
     helpRule4: '三角形 = 漂白；熨斗／圓圈 = 熨燙與乾洗',
     helpPrivacyTitle: '隱私與離線承諾',
-    helpPrivacyBody: '所有洗標紀錄、衣服暱稱與附加縮圖只保存在你的裝置本機，絕不使用相機辨識、絕不上傳任何照片或文字。斷網與離線 HTML 單檔皆可完整使用與匯出 1080px 圖卡。',
+    helpPrivacyBody: '所有洗標紀錄、衣服暱稱與衣服照片只保存在你的裝置本機，絕不使用相機辨識、絕不上傳任何照片或文字。斷網與離線 HTML 單檔皆可完整使用並匯出清晰提醒圖卡。',
     helpDisclaimer: '提醒：不同布料與舊衣彈性各異，若領標已褪色或材質昂貴（如喀什米爾、絲質、機能防水膜），建議先採最保守的冷水柔洗與自然陰乾。'
   },
   en: {
@@ -230,8 +239,8 @@ const messages = {
     verdictLowDryTitle: 'Low Heat Dry Only',
     verdictLowDrySub: 'Use the low / delicate dryer setting (≤ 60°C). Avoid high heat.',
     verdictLowDryCarefulSub: 'Delicate fabric: wash inside out in a mesh bag and remove from low-heat drying while slightly damp.',
-    verdictDryCheckTitle: 'Dryer Allowed, Use Caution',
-    verdictDryCheckSub: 'The drying tag permits tumble drying, but the wash tag is extra-gentle or hand wash. Test low heat first.',
+    verdictDryCheckTitle: 'Dryer Marked OK, Use Low Heat or Air Dry',
+    verdictDryCheckSub: 'Tumble dry is marked, but delicate wash, hand wash, dry flat, or no-wring is also selected. Use brief low heat or air dry to stay safe.',
     verdictNormalDryTitle: 'Tumble Dry Safe (Normal)',
     verdictAnyDryTitle: 'Tumble Dry Safe',
     verdictSafeDrySub: 'Safe for the dryer under normal care. Turn inside out and avoid over-drying.',
@@ -242,7 +251,13 @@ const messages = {
 
     selectedLabel: 'Selected tags',
     clearDone: 'Cleared all symbols',
+    resetAll: 'Start next item',
+    resetAllDone: 'Cleared all settings for this item',
     removeChipPrefix: 'Remove',
+    floatingJump: 'View',
+    floatingSelectedTemplate: '{n} selected',
+    subGroupIron: 'Ironing',
+    subGroupDryclean: 'Dry cleaning',
 
     catTitles: {
       dry: 'Tumble Dry (Check First)',
@@ -323,12 +338,15 @@ const messages = {
     tipDrycleanNo: 'Do not dry clean.',
 
     cardSectionTitle: 'Laundry Reminder Card',
-    cardSectionSub: 'Export a crisp 1080px PNG to drop into your family chat. Built 100% locally with zero uploads.',
+    cardSectionSub: 'Create a crisp reminder card to drop into your family chat. Built 100% locally with zero uploads.',
+    cardExtrasSummary: '+ Add item name, photo, or note (optional)',
+    cardEmptyHint: 'Select at least 1 care symbol to download or share a card.',
+    needSymbolToast: 'Please select at least 1 care symbol first',
     nicknameLabel: 'Item nickname (optional)',
     nicknamePlaceholder: 'e.g. Blue wool sweater, baby bibs',
     noteLabel: 'Extra note for family (optional)',
     notePlaceholder: 'e.g. Please don’t dry this with towels!',
-    photoLabel: 'Thumbnail photo (optional, local only)',
+    photoLabel: 'Add a garment photo (optional, stays on device)',
     photoPickBtn: 'Choose photo',
     photoRemoveBtn: 'Remove photo',
     photoFailed: 'Could not read that image. Please try JPG, PNG, or WebP.',
@@ -337,7 +355,7 @@ const messages = {
     copyTextBtn: 'Copy Reminder Text',
     copiedToast: 'Reminder copied — ready to paste into chat',
     copyFailedToast: 'Copy unavailable — please select text manually',
-    pngSavedToast: '1080px reminder card generated',
+    pngSavedToast: 'Reminder card PNG saved',
     cardKicker: 'LAUNDRY REMINDER · CHECK BEFORE DRYING',
     cardDefaultItem: 'Laundry Care Reminder',
     cardSymbolsLabel: 'TAG SYMBOLS',
@@ -355,7 +373,7 @@ const messages = {
     helpRule3: 'Square with lines = Natural dry (horizontal line = flat, corner slash = shade)',
     helpRule4: 'Triangle = Bleach; Iron / Circle = Ironing & dry cleaning',
     helpPrivacyTitle: 'Privacy & Offline Use',
-    helpPrivacyBody: 'Everything stays on your device. No camera recognition, no account, and zero uploads of photos or notes. Both the live site and the single-file offline HTML can export 1080px PNG cards.',
+    helpPrivacyBody: 'Everything stays on your device. No camera recognition, no account, and zero uploads of photos or notes. Both the live site and the single-file offline HTML can export crisp reminder cards.',
     helpDisclaimer: 'Note: Aged fabrics behave differently. When a tag is faded or the garment is delicate (cashmere, silk, waterproof shell), default to cold gentle wash and air drying.'
   }
 };

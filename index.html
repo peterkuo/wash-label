@@ -31,7 +31,7 @@
       <div class="brand">
         <strong id="appTitle" data-text="appName">這件能烘嗎？</strong>
         <span class="meta-line" dir="ltr">
-          <small id="version">v001 · Beta</small>
+          <small id="version">v002 · Beta</small>
           <small class="author-plain">by TaiOne</small>
         </span>
       </div>
@@ -54,7 +54,10 @@
         <div class="selected-bar" id="selectedBar" hidden>
           <span class="selected-label" data-text="selectedLabel">已選洗標</span>
           <div class="chips" id="selectedChips"></div>
-          <button id="reset" type="button" class="btn-subtle" data-text="clear">清除重選</button>
+          <div class="selected-actions">
+            <button id="reset" type="button" class="btn-subtle" data-text="clear">清除重選</button>
+            <button id="resetAll" type="button" class="btn-subtle" data-text="resetAll" hidden>換下一件</button>
+          </div>
         </div>
       </section>
 
@@ -65,59 +68,75 @@
           <div class="panel-card">
             <div class="panel-head">
               <h2 id="cardSectionTitle" data-text="cardSectionTitle">防烘壞提醒圖卡</h2>
-              <p class="muted" data-text="cardSectionSub">產生 1080px 乾淨圖卡，直接丟進家庭 LINE 群組提醒家人。全程本機製作、零上傳。</p>
-            </div>
-
-            <div class="form-grid">
-              <label class="field" for="nicknameInput">
-                <span data-text="nicknameLabel">衣服暱稱（選填）</span>
-                <input id="nicknameInput" type="text" maxlength="40" autocomplete="off" placeholder="例：藍色羊毛衣、寶寶圍兜">
-              </label>
-
-              <label class="field" for="noteInput">
-                <span data-text="noteLabel">給家人的補充叮嚀（選填）</span>
-                <input id="noteInput" type="text" maxlength="80" autocomplete="off" placeholder="例：拜託不要跟毛巾一起烘！">
-              </label>
-
-              <div class="field">
-                <span data-text="photoLabel">附加衣物縮圖（選填，僅本機裁切）</span>
-                <div class="photo-controls">
-                  <label class="btn-file" for="photoInput">
-                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    <span data-text="photoPickBtn">選擇照片縮圖</span>
-                  </label>
-                  <input id="photoInput" type="file" accept="image/*" hidden>
-                  <button id="removePhoto" type="button" class="btn-subtle" data-text="photoRemoveBtn" hidden>移除照片</button>
-                </div>
-                <p id="photoError" class="inline-error" role="alert" hidden></p>
-              </div>
-            </div>
-
-            <div class="card-actions">
-              <button id="downloadPng" type="button" class="btn-primary">
-                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span data-text="downloadPngBtn">下載提醒圖卡 PNG</span>
-              </button>
-              <button id="shareCard" type="button" class="btn-secondary" hidden>
-                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4l4 4M5 14v4a2 2 0 002 2h10a2 2 0 002-2v-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span data-text="shareCardBtn">分享圖卡</span>
-              </button>
-              <button id="copyText" type="button" class="btn-secondary">
-                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V6a2 2 0 012-2h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                <span data-text="copyTextBtn">複製提醒文字</span>
-              </button>
+              <p class="muted" data-text="cardSectionSub">產生清晰提醒圖卡，直接丟進家庭 LINE 群組防烘壞。全程本機製作、絕不上傳。</p>
             </div>
 
             <div class="preview-frame">
               <canvas id="cardCanvas" width="1080" height="1080" aria-label="防烘壞提醒圖卡預覽"></canvas>
             </div>
+
+            <p id="cardEmptyHint" class="card-empty-hint" data-text="cardEmptyHint">請先點選至少 1 個洗標符號，即可下載或分享圖卡。</p>
+
+            <div class="card-actions">
+              <button id="downloadPng" type="button" class="btn-primary" disabled>
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span data-text="downloadPngBtn">下載提醒圖卡 PNG</span>
+              </button>
+              <button id="shareCard" type="button" class="btn-secondary" hidden disabled>
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4l4 4M5 14v4a2 2 0 002 2h10a2 2 0 002-2v-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span data-text="shareCardBtn">分享圖卡</span>
+              </button>
+              <button id="copyText" type="button" class="btn-secondary" disabled>
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 15V6a2 2 0 012-2h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span data-text="copyTextBtn">複製提醒文字</span>
+              </button>
+            </div>
+
+            <details id="cardExtras" class="card-extras">
+              <summary data-text="cardExtrasSummary">＋ 加上衣服名稱、照片或叮嚀（選填）</summary>
+              <div class="form-grid">
+                <label class="field" for="nicknameInput">
+                  <span data-text="nicknameLabel">衣服暱稱（選填）</span>
+                  <input id="nicknameInput" type="text" maxlength="40" autocomplete="off" placeholder="例：藍色羊毛衣、寶寶圍兜">
+                </label>
+
+                <label class="field" for="noteInput">
+                  <span data-text="noteLabel">給家人的補充叮嚀（選填）</span>
+                  <input id="noteInput" type="text" maxlength="80" autocomplete="off" placeholder="例：拜託不要跟毛巾一起烘！">
+                </label>
+
+                <div class="field">
+                  <span data-text="photoLabel">放上衣服照片（選填，僅留本機）</span>
+                  <div class="photo-controls">
+                    <label class="btn-file" for="photoInput">
+                      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      <span data-text="photoPickBtn">選擇衣服照片</span>
+                    </label>
+                    <input id="photoInput" type="file" accept="image/*" hidden>
+                    <button id="removePhoto" type="button" class="btn-subtle" data-text="photoRemoveBtn" hidden>移除照片</button>
+                  </div>
+                  <p id="photoError" class="inline-error" role="alert" hidden></p>
+                </div>
+              </div>
+            </details>
           </div>
         </section>
       </div>
     </main>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <div id="floatingVerdict" class="floating-verdict" data-level="empty" aria-live="polite" hidden>
+    <div class="floating-verdict-main">
+      <span class="floating-icon" id="floatingIcon" aria-hidden="true"></span>
+      <div class="floating-copy">
+        <strong id="floatingTitle"></strong>
+        <span id="floatingMeta"></span>
+      </div>
+    </div>
+    <button id="jumpToVerdict" type="button" class="floating-jump" data-text="floatingJump">看結果</button>
+  </div>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>
     <button id="undoClear" type="button" class="toast-undo" data-text="undo" hidden>復原</button>
   </div>

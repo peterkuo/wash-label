@@ -10,6 +10,7 @@ const canvas = el('cardCanvas');
 const toast = el('toast');
 const toastText = el('toastText');
 const undoBtn = el('undoClear');
+const floatingVerdict = el('floatingVerdict');
 
 let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try {
@@ -25,6 +26,7 @@ let state = {
 let photoImg = null;
 let undoSnapshot = null;
 let toastTimer = null;
+let verdictOutOfView = false;
 
 function currentLang() {
   return langChoice || detectLanguage(navigator.languages, navigator.language);
@@ -75,8 +77,20 @@ function saveState() {
   }
 }
 
+function hasExtras() {
+  return Boolean(state.nickname.trim()) || Boolean(state.note.trim()) || Boolean(state.photoDataUrl);
+}
+
 function hasUserWork() {
-  return state.selected.length > 0 || Boolean(state.nickname.trim()) || Boolean(state.note.trim()) || Boolean(state.photoDataUrl);
+  return state.selected.length > 0 || hasExtras();
+}
+
+function hideToast() {
+  toast.hidden = true;
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { toast.hidePopover(); } catch {}
+  }
 }
 
 function showToast(text, withUndo = false) {
@@ -84,9 +98,11 @@ function showToast(text, withUndo = false) {
   toastText.textContent = text;
   undoBtn.hidden = !withUndo;
   toast.hidden = false;
+  if (typeof toast.showPopover === 'function') {
+    try { toast.showPopover(); } catch {}
+  }
   toastTimer = setTimeout(() => {
-    toast.hidden = true;
-    undoBtn.hidden = true;
+    hideToast();
     undoSnapshot = null;
   }, withUndo ? 5000 : 1900);
 }
@@ -102,6 +118,24 @@ function statusIconSvg(level) {
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5v7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.5" r="1.6" fill="currentColor"/></svg>';
   }
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+}
+
+function createSymbolButton(sym, t) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'sym-btn';
+  btn.dataset.symbolId = sym.id;
+  if (sym.id === 'dry-no' || sym.id === 'wash-no') btn.dataset.danger = 'true';
+  const active = state.selected.includes(sym.id);
+  btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  btn.setAttribute('aria-label', t.symbols[sym.id].full);
+  btn.innerHTML = symbolSvg(sym.id) + `<span class="sym-label">${t.symbols[sym.id].short}</span>`;
+  btn.onclick = () => {
+    state.selected = toggleSymbolSelection(state.selected, sym.id);
+    saveState();
+    renderVerdictAndCard();
+  };
+  return btn;
 }
 
 function buildSymbolPicker() {
@@ -121,32 +155,52 @@ function buildSymbolPicker() {
     const hint = document.createElement('span');
     hint.textContent = t.catHints[cat.id];
     head.append(title, hint);
+    groupEl.append(head);
 
-    const grid = document.createElement('div');
-    grid.className = 'sym-grid';
-    grid.dataset.cols = String(items.length === 4 ? 4 : items.length === 8 ? 4 : items.length === 6 ? 6 : 3);
-
-    for (const sym of items) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sym-btn';
-      btn.dataset.symbolId = sym.id;
-      if (sym.id === 'dry-no' || sym.id === 'wash-no') btn.dataset.danger = 'true';
-      const active = state.selected.includes(sym.id);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      btn.setAttribute('aria-label', t.symbols[sym.id].full);
-      btn.innerHTML = symbolSvg(sym.id) + `<span class="sym-label">${t.symbols[sym.id].short}</span>`;
-      btn.onclick = () => {
-        state.selected = toggleSymbolSelection(state.selected, sym.id);
-        saveState();
-        renderAll();
-      };
-      grid.append(btn);
+    if (cat.id === 'finish') {
+      const subWrap = document.createElement('div');
+      subWrap.className = 'sym-subgroups';
+      const subgroups = [
+        { key: 'iron', label: t.subGroupIron, cols: 4 },
+        { key: 'dryclean', label: t.subGroupDryclean, cols: 2 }
+      ];
+      for (const sub of subgroups) {
+        const subItems = items.filter(s => s.group === sub.key);
+        const subBlock = document.createElement('div');
+        subBlock.className = 'sym-subgroup';
+        const subLabel = document.createElement('span');
+        subLabel.className = 'sym-sublabel';
+        subLabel.textContent = sub.label;
+        const grid = document.createElement('div');
+        grid.className = 'sym-grid';
+        grid.dataset.cols = String(sub.cols);
+        for (const sym of subItems) grid.append(createSymbolButton(sym, t));
+        subBlock.append(subLabel, grid);
+        subWrap.append(subBlock);
+      }
+      groupEl.append(subWrap);
+    } else {
+      const grid = document.createElement('div');
+      grid.className = 'sym-grid';
+      grid.dataset.cols = String(items.length === 4 ? 4 : items.length === 8 ? 4 : items.length === 6 ? 6 : 3);
+      for (const sym of items) grid.append(createSymbolButton(sym, t));
+      groupEl.append(grid);
     }
 
-    groupEl.append(head, grid);
     container.append(groupEl);
   }
+}
+
+function updateFloatingVerdict(verdict, t) {
+  floatingVerdict.dataset.level = verdict.level;
+  el('floatingIcon').innerHTML = statusIconSvg(verdict.level);
+  el('floatingTitle').textContent = t[verdict.headlineKey];
+  el('floatingMeta').textContent = state.selected.length > 0
+    ? t.floatingSelectedTemplate.replace('{n}', String(state.selected.length))
+    : t.verdictEmptySub;
+  const shouldShow = verdictOutOfView;
+  floatingVerdict.hidden = !shouldShow;
+  document.body.classList.toggle('has-floating-verdict', shouldShow);
 }
 
 function renderVerdictAndCard() {
@@ -175,8 +229,10 @@ function renderVerdictAndCard() {
 
   const bar = el('selectedBar');
   const chipsEl = el('selectedChips');
+  const resetBtn = el('reset');
+  const resetAllBtn = el('resetAll');
   chipsEl.innerHTML = '';
-  if (state.selected.length > 0) {
+  if (hasUserWork()) {
     for (const id of state.selected) {
       const chip = document.createElement('button');
       chip.type = 'button';
@@ -191,14 +247,28 @@ function renderVerdictAndCard() {
       chip.onclick = () => {
         state.selected = state.selected.filter(s => s !== id);
         saveState();
-        renderAll();
+        renderVerdictAndCard();
       };
       chipsEl.append(chip);
     }
+    resetBtn.hidden = state.selected.length === 0;
+    resetAllBtn.hidden = !hasExtras();
     bar.hidden = false;
   } else {
+    resetBtn.hidden = true;
+    resetAllBtn.hidden = true;
     bar.hidden = true;
   }
+
+  // Disable export buttons when no symbol is selected (prevent exporting blank instruction PNG)
+  const isEmpty = state.selected.length === 0;
+  el('downloadPng').disabled = isEmpty;
+  el('shareCard').disabled = isEmpty;
+  el('copyText').disabled = isEmpty;
+  el('cardEmptyHint').hidden = !isEmpty;
+
+  // Update floating verdict mini-bar
+  updateFloatingVerdict(verdict, t);
 
   // Update button aria-pressed states without rebuilding DOM unnecessarily
   for (const btn of document.querySelectorAll('[data-symbol-id]')) {
@@ -227,7 +297,7 @@ function buildCopySummary() {
   const lines = [t.copyHeader];
   if (state.nickname.trim()) lines.push(t.copyItemPrefix + state.nickname.trim());
   lines.push(t.copyVerdictPrefix + t[verdict.headlineKey]);
-  for (const key of verdict.tips.slice(0, 5)) {
+  for (const key of verdict.tips) {
     lines.push('・' + t[key]);
   }
   if (state.note.trim()) lines.push(t.copyNotePrefix + state.note.trim());
@@ -322,23 +392,42 @@ el('help').onclick = () => dialog.showModal();
 
 el('reset').onclick = () => {
   if (!state.selected.length) return;
-  undoSnapshot = { ...state, selected: [...state.selected] };
+  undoSnapshot = { state: { ...state, selected: [...state.selected] }, photoImg };
   state.selected = [];
   saveState();
-  renderAll();
+  renderVerdictAndCard();
   showToast(getDict().clearDone, true);
+};
+
+el('resetAll').onclick = () => {
+  if (!hasUserWork()) return;
+  undoSnapshot = { state: { ...state, selected: [...state.selected] }, photoImg };
+  state = { selected: [], nickname: '', note: '', photoDataUrl: '' };
+  photoImg = null;
+  el('nicknameInput').value = '';
+  el('noteInput').value = '';
+  el('photoError').hidden = true;
+  saveState();
+  renderVerdictAndCard();
+  showToast(getDict().resetAllDone, true);
 };
 
 undoBtn.onclick = () => {
   if (!undoSnapshot) return;
-  state = { ...undoSnapshot, selected: [...undoSnapshot.selected] };
+  state = { ...undoSnapshot.state, selected: [...undoSnapshot.state.selected] };
+  photoImg = undoSnapshot.photoImg || null;
   undoSnapshot = null;
   saveState();
   el('nicknameInput').value = state.nickname;
   el('noteInput').value = state.note;
-  toast.hidden = true;
-  undoBtn.hidden = true;
-  renderAll();
+  if (hasExtras()) el('cardExtras').open = true;
+  hideToast();
+  renderVerdictAndCard();
+};
+
+el('jumpToVerdict').onclick = () => {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el('verdictPanel').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
 };
 
 el('nicknameInput').addEventListener('input', event => {
@@ -381,6 +470,10 @@ el('removePhoto').onclick = () => {
 };
 
 el('downloadPng').onclick = async () => {
+  if (!state.selected.length) {
+    showToast(getDict().needSymbolToast);
+    return;
+  }
   try {
     const blob = await canvasToPngBlob();
     const url = URL.createObjectURL(blob);
@@ -398,6 +491,10 @@ el('downloadPng').onclick = async () => {
 };
 
 el('shareCard').onclick = async () => {
+  if (!state.selected.length) {
+    showToast(getDict().needSymbolToast);
+    return;
+  }
   try {
     const blob = await canvasToPngBlob();
     const file = new File([blob], safeFileSlug(), { type: 'image/png' });
@@ -413,6 +510,10 @@ el('shareCard').onclick = async () => {
 };
 
 el('copyText').onclick = async () => {
+  if (!state.selected.length) {
+    showToast(getDict().needSymbolToast);
+    return;
+  }
   const text = buildCopySummary();
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -438,10 +539,34 @@ el('copyText').onclick = async () => {
   }
 };
 
+// Observe verdict panel visibility for mobile floating mini-bar
+function setupFloatingVerdictObserver() {
+  const target = el('verdictPanel');
+  const sync = out => {
+    if (verdictOutOfView === out) return;
+    verdictOutOfView = out;
+    updateFloatingVerdict(evaluateCare(state.selected), getDict());
+  };
+  if (typeof IntersectionObserver === 'function') {
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[0];
+      if (!entry) return;
+      sync(!entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+    }, { threshold: 0 });
+    observer.observe(target);
+  } else {
+    window.addEventListener('scroll', () => {
+      const rect = target.getBoundingClientRect();
+      sync(rect.bottom < 0);
+    }, { passive: true });
+  }
+}
+
 // Initial boot
 loadState();
 el('nicknameInput').value = state.nickname;
 el('noteInput').value = state.note;
+if (hasExtras()) el('cardExtras').open = true;
 if (state.photoDataUrl) {
   const img = new Image();
   img.onload = () => {
@@ -457,4 +582,5 @@ if (state.photoDataUrl) {
   img.setAttribute('src', state.photoDataUrl);
 }
 updateShareVisibility();
+setupFloatingVerdictObserver();
 renderAll();

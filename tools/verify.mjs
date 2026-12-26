@@ -55,6 +55,11 @@ test('care symbol catalog and verdict engine handle key cases and conflicts', ()
   assert.equal(evaluateCare(['dry-no']).headlineKey, 'verdictNoDryTitle');
   assert.equal(evaluateCare(['dry-low', 'wash-30-delicate']).level, 'caution');
   assert.equal(evaluateCare(['dry-normal', 'wash-40']).level, 'safe');
+  assert.equal(evaluateCare(['dry-normal', 'wash-30-delicate']).level, 'caution');
+  assert.equal(evaluateCare(['dry-normal', 'wash-40-delicate']).level, 'caution');
+  assert.equal(evaluateCare(['dry-normal', 'hang-flat']).level, 'caution');
+  assert.equal(evaluateCare(['dry-any', 'hang-flat-shade']).level, 'caution');
+  assert.equal(evaluateCare(['dry-normal', 'hang-no-wring']).level, 'caution');
   assert.equal(evaluateCare(['wash-no', 'dry-normal']).conflict, true);
   assert.equal(evaluateCare(['wash-no', 'dry-normal']).level, 'danger');
   assert.equal(evaluateCare(['wash-no', 'dryclean-p']).headlineKey, 'verdictNoWashTitle');

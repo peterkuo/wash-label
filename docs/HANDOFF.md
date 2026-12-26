@@ -6,7 +6,7 @@
 - 避坑原則：絕不使用相機辨識；100% 本機零上傳，斷網與單檔離線 HTML 完整可用。
 
 ## 版本、檔案分工與資料保存
-- 目前版本：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`）。
+- 目前版本：`v002 · Beta`（`version.js` 為 `const RELEASE = 'v002';`）。
 - 檔案分工：
   - `index.html`：主頁面、五大類洗標區、圖卡生成表單與說明 `<dialog>`。
   - `style.css`：無印良品極簡明快低彩度樣式、紅綠燈語意色、手機單手 44px+ 按鍵。
@@ -39,9 +39,14 @@
 - 備註：因目前 GitHub CLI OAuth token 未含 `workflow` scope，初始提交未包含 `.github/workflows/verify.yml`（所有測試已於本機完整通過）；如需 GitHub Actions 自動化，待以含 `workflow` scope 之憑證補回即可。
 
 ## 已測項目與結果、實機待測項目
+- `v002 · Beta`（依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕）：
+  - 判決引擎收嚴：`symbols.js` `evaluateCare()` 在 `dry-normal`／`dry-any` 同時選到柔洗（`wash-30-delicate`、`wash-40-delicate`、`wash-30-extra`）、手洗、平放或不可扭乾時降為黃燈警示，不再亮純綠燈。
+  - 圖卡與複製完整化：`card.js` 補繪第二行符號標籤（不再截字）、解除 `tips.slice(0, 6)` 與 `app.js` `tips.slice(0, 5)` 無聲截斷。
+  - 互動與空狀態防呆：點選洗標改只呼叫 `renderVerdictAndCard()` 不重建 `#symbolGroups` DOM（保留鍵盤焦點）；未選洗標時禁用下載／分享／複製並提示先選洗標；新增「換下一件（`#resetAll`）」一鍵清空洗標、暱稱、叮嚀與照片並支援 5 秒 Undo 完整復原（含照片）；`#toast` 升級為 `popover="manual"` Top Layer（R098）。
+  - 手機與版面最佳化：捲出頂部判決列時底部浮現單行紅綠燈膠囊條（`#floatingVerdict`＋一鍵跳回）；圖卡預覽移至匯出按鈕上方並收合選填欄位（`#cardExtras`）；「熨燙」與「專業乾洗」分列排版；移除「1080px」「僅本機裁切」等工程師腔文案並同步更新 `zh-TW`/`en`。
 - `node --test tools/verify.mjs`：**13/13 PASS**
 - `node ../webapp-kit/tools/stability-lint.mjs wash-label`：**0 error(s), 0 warn(s)**
-- 無頭 Edge E2E（測完已刪除暫存腳本）：0 `console.error` / 0 `pageerror` / 0 失敗請求；27 個洗標 SVG、紅／黃／綠判決與衝突警示、1080px PNG 圖卡生成與下載、本機縮圖上傳與移除、文字複製、清除與 Undo 復原、說明 `<dialog>`、繁中／英文切換、`localStorage` 重整還原與損毀自癒、`offline.html` (`file://`) 離線操作、桌面 `1280×800` 與手機 `390×844` 零水平溢位（最小按鍵 `76×82px`）全數 PASS。
+- `node ../webapp-kit/tools/stability-smoke.mjs wash-label`：**5/5 gates PASS**
 - 實機待測：iPhone Safari / Android Chrome 加入主畫面與分享圖卡至 LINE、外部網路實開正式站確認 HTTP 200 與 GoatCounter 統計。
 
 ## 已知限制與下一步
