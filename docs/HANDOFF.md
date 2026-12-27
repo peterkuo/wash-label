@@ -53,3 +53,5 @@
 - `v001 · Beta` 目前介面提供 `zh-TW` + `en`，轉正前可視需求補齊 18 語系介面。
 - `hang`（自然晾乾）類的 `不可扭乾` 採獨立複選，與實物領標相符。
 - 若本機尚未過 GitHub `createRepository` 全域節流冷卻時間，待冷卻解除後執行建倉與推送。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
