@@ -1225,6 +1225,7 @@ pre {
 
     <p data-text="fixedVersion"></p>
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
@@ -1253,7 +1254,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -1448,7 +1449,8 @@ const messages = {
     helpRule4: '三角形 = 漂白；熨斗／圓圈 = 熨燙與乾洗',
     helpPrivacyTitle: '隱私與離線承諾',
     helpPrivacyBody: '所有洗標紀錄、衣服暱稱與衣服照片只保存在你的裝置本機，絕不使用相機辨識、絕不上傳任何照片或文字。斷網與離線 HTML 單檔皆可完整使用並匯出清晰提醒圖卡。',
-    helpDisclaimer: '提醒：不同布料與舊衣彈性各異，若領標已褪色或材質昂貴（如喀什米爾、絲質、機能防水膜），建議先採最保守的冷水柔洗與自然陰乾。'
+    helpDisclaimer: '提醒：不同布料與舊衣彈性各異，若領標已褪色或材質昂貴（如喀什米爾、絲質、機能防水膜），建議先採最保守的冷水柔洗與自然陰乾。',
+    shareApp: "分享這個 App"
   },
   en: {
     name: 'English',
@@ -1632,7 +1634,8 @@ const messages = {
     helpRule4: 'Triangle = Bleach; Iron / Circle = Ironing & dry cleaning',
     helpPrivacyTitle: 'Privacy & Offline Use',
     helpPrivacyBody: 'Everything stays on your device. No camera recognition, no account, and zero uploads of photos or notes. Both the live site and the single-file offline HTML can export crisp reminder cards.',
-    helpDisclaimer: 'Note: Aged fabrics behave differently. When a tag is faded or the garment is delicate (cashmere, silk, waterproof shell), default to cold gentle wash and air drying.'
+    helpDisclaimer: 'Note: Aged fabrics behave differently. When a tag is faded or the garment is delicate (cashmere, silk, waterproof shell), default to cold gentle wash and air drying.',
+    shareApp: "Share this app"
   }
 };
 
@@ -3098,6 +3101,20 @@ if (state.photoDataUrl) {
 updateShareVisibility();
 setupFloatingVerdictObserver();
 renderAll();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>

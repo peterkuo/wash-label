@@ -190,7 +190,8 @@ const messages = {
     helpRule4: '三角形 = 漂白；熨斗／圓圈 = 熨燙與乾洗',
     helpPrivacyTitle: '隱私與離線承諾',
     helpPrivacyBody: '所有洗標紀錄、衣服暱稱與衣服照片只保存在你的裝置本機，絕不使用相機辨識、絕不上傳任何照片或文字。斷網與離線 HTML 單檔皆可完整使用並匯出清晰提醒圖卡。',
-    helpDisclaimer: '提醒：不同布料與舊衣彈性各異，若領標已褪色或材質昂貴（如喀什米爾、絲質、機能防水膜），建議先採最保守的冷水柔洗與自然陰乾。'
+    helpDisclaimer: '提醒：不同布料與舊衣彈性各異，若領標已褪色或材質昂貴（如喀什米爾、絲質、機能防水膜），建議先採最保守的冷水柔洗與自然陰乾。',
+    shareApp: "分享這個 App"
   },
   en: {
     name: 'English',
@@ -374,7 +375,8 @@ const messages = {
     helpRule4: 'Triangle = Bleach; Iron / Circle = Ironing & dry cleaning',
     helpPrivacyTitle: 'Privacy & Offline Use',
     helpPrivacyBody: 'Everything stays on your device. No camera recognition, no account, and zero uploads of photos or notes. Both the live site and the single-file offline HTML can export crisp reminder cards.',
-    helpDisclaimer: 'Note: Aged fabrics behave differently. When a tag is faded or the garment is delicate (cashmere, silk, waterproof shell), default to cold gentle wash and air drying.'
+    helpDisclaimer: 'Note: Aged fabrics behave differently. When a tag is faded or the garment is delicate (cashmere, silk, waterproof shell), default to cold gentle wash and air drying.',
+    shareApp: "Share this app"
   }
 };
 
